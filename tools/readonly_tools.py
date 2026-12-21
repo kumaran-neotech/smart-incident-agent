@@ -1,0 +1,82 @@
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Dict, List
+from tools.guardrails import wrap_untrusted_data
+
+SCENARIOS_DIR = Path("scenarios")
+
+
+class ReadOnlyPlatformTools:
+    """Strictly read-only tool interface over a simulated live data platform."""
+
+    def __init__(self, scenario_name: str):
+        self.scenario_path = SCENARIOS_DIR / f"{scenario_name}.json"
+        if not self.scenario_path.exists():
+            raise FileNotFoundError(f"Scenario not found: {self.scenario_path}")
+        self.data: Dict[str, Any] = json.loads(self.scenario_path.read_text(encoding="utf-8"))
+        self.trace: List[Dict[str, Any]] = []
+        self.call_count = 0
+
+    def _record(self, tool_name: str, args: Dict[str, Any], raw_result: Any) -> str:
+        self.call_count += 1
+        call_id = f"TC-{self.call_count:03d}"
+        safe_payload = wrap_untrusted_data(
+            source=f"{tool_name} ({call_id})",
+            content=json.dumps(raw_result, indent=2),
+        )
+        self.trace.append({
+            "tool_call_id": call_id,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "tool": tool_name,
+            "arguments": args,
+            "result_preview": safe_payload[:600],
+        })
+        return f"[{call_id}]\n{safe_payload}"
+
+    def get_alert_context(self) -> str:
+        """Retrieve the triggering abnormal signal, metric threshold, and alert metadata."""
+        return self._record("get_alert_context", {}, self.data.get("alert", {}))
+
+    def query_logs(self, service: str = "", level: str = "") -> str:
+        """Read-only log query filtered optionally by service name and log level (INFO/WARN/ERROR)."""
+        logs = self.data.get("logs", [])
+        filtered = [
+            l for l in logs
+            if (not service or service.lower() in l.get("service", "").lower())
+            and (not level or level.upper() == l.get("level", "").upper())
+        ]
+        return self._record("query_logs", {"service": service, "level": level}, filtered)
+
+    def get_pipeline_config(self, service: str = "") -> str:
+        """Read-only lookup of pipeline config, SQL/transformation logic, or schema contracts."""
+        configs = self.data.get("configs", {})
+        if service and service in configs:
+            result = {service: configs[service]}
+        else:
+            result = configs
+        return self._record("get_pipeline_config", {"service": service}, result)
+
+    def get_git_diff(self, repo: str = "") -> str:
+        """Read-only inspection of recent commits/diffs across services."""
+        commits = self.data.get("git_commits", [])
+        if repo:
+            commits = [c for c in commits if repo.lower() in c.get("repo", "").lower()]
+        return self._record("get_git_diff", {"repo": repo}, commits)
+
+    def get_lineage(self, asset: str = "") -> str:
+        """Read-only dependency/lineage lookup showing upstream and downstream services."""
+        lineage = self.data.get("lineage", {})
+        if asset and asset in lineage:
+            result = {asset: lineage[asset]}
+        else:
+            result = lineage
+        return self._record("get_lineage", {"asset": asset}, result)
+
+    def search_past_incidents(self, keyword: str = "") -> str:
+        """Read-only search across historical postmortems and known incident patterns."""
+        incidents = self.data.get("past_incidents", [])
+        if keyword:
+            kw = keyword.lower()
+            incidents = [i for i in incidents if kw in json.dumps(i).lower()]
+        return self._record("search_past_incidents", {"keyword": keyword}, incidents)

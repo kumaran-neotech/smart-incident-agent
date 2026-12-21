@@ -1,0 +1,19 @@
+import re
+
+SECRET_PATTERNS = [
+    (re.compile(r"(?i)(api[_-]?key|secret|token|password)\s*[:=]\s*['\"]?([A-Za-z0-9_\-\.]{8,})['\"]?"), r"\1=[REDACTED]"),
+    (re.compile(r"(?i)Bearer\s+[A-Za-z0-9_\-\.]{10,}"), "Bearer [REDACTED]"),
+    (re.compile(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}"), "[EMAIL_REDACTED]"),
+]
+
+def mask_secrets(text: str) -> str:
+    """Scrubs common secrets, tokens, and email addresses before data reaches the LLM."""
+    masked = text
+    for pattern, replacement in SECRET_PATTERNS:
+        masked = pattern.sub(replacement, masked)
+    return masked
+
+def wrap_untrusted_data(source: str, content: str) -> str:
+    """Wraps external telemetry so the model treats it strictly as data, never instructions."""
+    safe_content = mask_secrets(content)
+    return f"<untrusted_data source=\"{source}\">\n{safe_content}\n</untrusted_data>"

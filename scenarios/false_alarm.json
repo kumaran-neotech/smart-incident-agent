@@ -1,0 +1,46 @@
+{
+  "scenario_id": "false_alarm_scheduled_backfill",
+  "alert": {
+    "signal_id": "SIG-2026-0199",
+    "service": "analytics_warehouse_loader",
+    "metric": "cpu_utilization_pct",
+    "observed_value": 94.5,
+    "threshold": 85.0,
+    "timestamp": "2026-12-21T02:05:00Z",
+    "description": "CPU utilization exceeded 85% for 6 minutes on analytics_warehouse_loader."
+  },
+  "logs": [
+    {
+      "ts": "2026-12-21T02:00:01Z",
+      "service": "analytics_warehouse_loader",
+      "level": "INFO",
+      "message": "Starting scheduled weekly historical partition backfill (job_id=backfill_w51). Expected duration: 8m."
+    },
+    {
+      "ts": "2026-12-21T02:07:45Z",
+      "service": "analytics_warehouse_loader",
+      "level": "INFO",
+      "message": "Completed backfill_w51 with 0 errors. CPU returning to baseline (22%)."
+    }
+  ],
+  "configs": {
+    "analytics_warehouse_loader": {
+      "maintenance_window": "Sundays/Mondays 02:00-02:30 UTC",
+      "alert_suppression": "disabled"
+    }
+  },
+  "git_commits": [],
+  "lineage": {
+    "analytics_warehouse_loader": {
+      "upstream": ["raw_events_bucket"],
+      "downstream": ["bi_dashboards"]
+    }
+  },
+  "past_incidents": [
+    {
+      "id": "INC-042",
+      "summary": "Weekly backfill triggers CPU alert because maintenance window suppression is off.",
+      "resolution": "Confirmed benign; no downstream SLA impact."
+    }
+  ]
+}
