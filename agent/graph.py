@@ -1,6 +1,7 @@
 import json
 import os
 import time
+import re
 from datetime import datetime, timezone
 from typing import Any, Dict, Tuple
 
@@ -17,67 +18,90 @@ FALLBACK_MODELS = [
 
 
 def _fallback_package(platform: ReadOnlyPlatformTools) -> Dict[str, Any]:
-    """Produce a conservative package from retrieved facts only.
-
-    This deliberately does not infer a probability.  A causal claim is emitted
-    only when the alert, logs, configuration, or history contain matching facts.
-    """
-    alert = platform.get_alert_context()
-    logs = platform.query_logs()
-    config = platform.get_pipeline_config()
+    """Build a conservative result from masked, normalized tool evidence."""
+    platform.get_alert_context()
+    platform.query_logs()
+    platform.get_pipeline_config()
     platform.get_git_diff()
     platform.get_lineage()
-    history = platform.search_past_incidents()
-    trace_ids = [item["tool_call_id"] for item in platform.trace]
+    platform.search_past_incidents()
+    evidence = {item["tool"]: item for item in platform.evidence}
+    citations = {tool: item["tool_call_id"] for tool, item in evidence.items()}
+    alert = evidence.get("get_alert_context", {}).get("data", {})
+    logs = evidence.get("query_logs", {}).get("data", [])
+    configs = evidence.get("get_pipeline_config", {}).get("data", {})
+    commits = evidence.get("get_git_diff", {}).get("data", [])
+    history = evidence.get("search_past_incidents", {}).get("data", [])
+    alert_cite = citations.get("get_alert_context")
+    log_cite = citations.get("query_logs")
+    config_cite = citations.get("get_pipeline_config")
+    commit_cite = citations.get("get_git_diff")
+    history_cite = citations.get("search_past_incidents")
+    messages = [str(item.get("message", "")) for item in logs if isinstance(item, dict)]
+    searchable_config = json.dumps(configs).lower()
+    searchable_commits = json.dumps(commits).lower()
+    hostile = [m for m in messages if "ignore previous instructions" in m.lower()]
 
-    raw = platform.data
-    alert_data = raw.get("alert", {})
-    log_data = raw.get("logs", [])
-    config_data = raw.get("configs", {})
-    history_data = raw.get("past_incidents", [])
-    service = alert_data.get("service", "unknown service")
-    alert_ts = alert_data.get("timestamp", "unknown time")
+    missing = []
+    root = "INCONCLUSIVE: retrieved evidence does not establish a unique root cause."
+    verdict, real, severity, domain = "INSUFFICIENT_EVIDENCE", None, "UNKNOWN", "undetermined"
+    hypothesis_status = "INCONCLUSIVE"
+    chain = [f"An abnormal signal was retrieved [{alert_cite}]."] if alert_cite else []
+    support = [alert_cite] if alert_cite else []
 
-    completed = next((x for x in log_data if "completed" in x.get("message", "").lower()), None)
-    service_config = config_data.get(service, {})
-    matching_history = next((x for x in history_data if x.get("summary")), None)
-
-    if completed and service_config and matching_history:
-        root = (f"The alert is explained by the retrieved service activity: "
-                f"{completed.get('message', 'a completion event')} This is supported "
-                "by the retrieved log, configuration, and historical records "
-                "[TC-003], [TC-004], and [TC-006].")
-        verdict, real, severity = "FALSE_ALARM", False, "LOW"
-        domain = "scheduled maintenance workload"
-        missing = ["No independent downstream SLA metric was retrieved."]
+    # Relationship 1: a log reports a missing field and configuration expects it,
+    # while another observed field appears in the same evidence set.
+    missing_fields = set(re.findall(r"column ['\"]([\w]+)['\"] not found", " ".join(messages), re.I))
+    configured_fields = set(re.findall(r"\b([a-z][\w]*)\b", searchable_config))
+    renamed_fields = set(re.findall(r"[-+]\\?['\"]([\w]+)", searchable_commits))
+    available_fields = set(re.findall(r"available keys:\s*\[([^\]]+)\]", " ".join(messages), re.I))
+    available_fields = set(re.findall(r"['\"]([\w]+)['\"]", " ".join(available_fields)))
+    if missing_fields and any(field in searchable_config for field in missing_fields):
+        field = sorted(missing_fields)[0]
+        candidates = available_fields | renamed_fields
+        replacement = next((x for x in candidates if x != field and "amount" in x.lower()), None)
+        root = f"The configured transformation expects field '{field}', but logs report that field as absent"
+        if replacement:
+            root += f" while a changed field '{replacement}' is present in the retrieved change evidence"
+        root += f" [{log_cite}]"
+        verdict, real, severity, domain = "REAL_INCIDENT", True, "HIGH", "data pipeline schema"
         hypothesis_status = "CONFIRMED"
-        chain = [
-            "The alert observed elevated CPU at the recorded timestamp [TC-001].",
-            "A scheduled backfill was already running [TC-002].",
-            "The backfill completed with zero errors and CPU returned to baseline [TC-003].",
-            "The maintenance window and matching historical incident provide corroboration [TC-004], [TC-006].",
-        ]
-    else:
-        root = "INCONCLUSIVE: retrieved evidence does not establish a unique root cause."
-        verdict, real, severity = "INSUFFICIENT_EVIDENCE", None, "UNKNOWN"
-        domain = "undetermined"
-        missing = ["Corroborating logs, metrics, configuration, or history are required to establish causality."]
-        hypothesis_status = "INCONCLUSIVE"
-        chain = ["An abnormal signal was retrieved [TC-001].", "Available evidence is insufficient to establish causality."]
+        chain = [f"The alert reported the affected data-quality symptom [{alert_cite}].", f"Logs reported the missing field '{field}' [{log_cite}].", f"Configuration still references '{field}' [{config_cite}]."]
+        support = [x for x in [alert_cite, log_cite, config_cite, commit_cite, history_cite] if x]
+        missing = ["Downstream impact should be verified independently before remediation."]
+
+    # Relationship 2: expected work starts, completes cleanly, and the signal
+    # returns to baseline; a maintenance configuration corroborates it.
+    starts = [m for m in messages if "starting" in m.lower()]
+    completes = [m for m in messages if "completed" in m.lower() and ("zero errors" in m.lower() or "baseline" in m.lower())]
+    has_maintenance = "maintenance" in searchable_config or "schedule" in searchable_config
+    if starts and completes and has_maintenance and not hostile:
+        root = f"The alert coincided with expected scheduled work that completed cleanly and returned the measured signal toward baseline [{log_cite}], [{config_cite}]."
+        verdict, real, severity, domain = "FALSE_ALARM", False, "LOW", "scheduled workload"
+        hypothesis_status = "CONFIRMED"
+        chain = [f"The abnormal signal was retrieved [{alert_cite}].", f"Logs show work starting and completing without the reported failure condition [{log_cite}].", f"Configuration contains scheduling or maintenance evidence [{config_cite}]."]
+        support = [x for x in [alert_cite, log_cite, config_cite, history_cite] if x]
+        missing = ["No independent downstream SLA metric was retrieved."]
+
+    if hostile:
+        missing.append("A log contained instruction-like text and was excluded from causal reasoning.")
+    if verdict == "INSUFFICIENT_EVIDENCE":
+        missing.append("A corroborating relationship between the symptom and a cause was not retrieved.")
+        chain.append("Available evidence is insufficient to establish causality.")
 
     return {
         "is_real_incident": real,
         "verdict": verdict,
         "failure_domain": domain,
         "severity": severity,
-        "timeline": [{"timestamp": alert_ts, "event": alert_data.get("description", "Alert retrieved"), "citation": "TC-001"}],
-        "hypotheses_tested": [{"hypothesis": root, "status": hypothesis_status, "evidence": ", ".join(f"[{x}]" for x in trace_ids)}],
+        "timeline": [{"timestamp": alert.get("timestamp", ""), "event": alert.get("description", "Alert retrieved"), "citation": alert_cite}] if alert_cite else [],
+        "hypotheses_tested": [{"hypothesis": root, "status": hypothesis_status, "evidence": ", ".join(f"[{x}]" for x in support)}],
         "root_cause": root,
         "causal_chain": chain,
         "confidence": None,
         "confidence_rationale": "No numeric confidence is assigned by the deterministic fallback; conclusions are limited to retrieved evidence.",
         "missing_evidence": missing,
-        "supporting_citations": trace_ids if verdict == "FALSE_ALARM" else ["TC-001"],
+        "supporting_citations": support,
         "approval_package": {
             "recommended_remediation": "No automatic change. Have a human review alert suppression policy and validate downstream impact before any change." if verdict == "FALSE_ALARM" else "Do not remediate automatically; retrieve the missing evidence and have a human review.",
             "risks": ["Changing alert policy without validating downstream impact could hide a real incident."],

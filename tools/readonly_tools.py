@@ -2,7 +2,7 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List
-from tools.guardrails import wrap_untrusted_data
+from tools.guardrails import mask_secrets, wrap_untrusted_data
 
 SCENARIOS_DIR = Path("scenarios")
 
@@ -16,6 +16,7 @@ class ReadOnlyPlatformTools:
             raise FileNotFoundError(f"Scenario not found: {self.scenario_path}")
         self.data: Dict[str, Any] = json.loads(self.scenario_path.read_text(encoding="utf-8"))
         self.trace: List[Dict[str, Any]] = []
+        self.evidence: List[Dict[str, Any]] = []
         self.call_count = 0
 
     def _record(self, tool_name: str, args: Dict[str, Any], raw_result: Any) -> str:
@@ -31,6 +32,21 @@ class ReadOnlyPlatformTools:
             "tool": tool_name,
             "arguments": args,
             "result_preview": safe_payload[:600],
+        })
+        def mask_value(value: Any) -> Any:
+            if isinstance(value, str):
+                return mask_secrets(value)
+            if isinstance(value, list):
+                return [mask_value(item) for item in value]
+            if isinstance(value, dict):
+                return {key: mask_value(item) for key, item in value.items()}
+            return value
+
+        self.evidence.append({
+            "tool_call_id": call_id,
+            "tool": tool_name,
+            "arguments": args,
+            "data": mask_value(raw_result),
         })
         return f"[{call_id}]\n{safe_payload}"
 
