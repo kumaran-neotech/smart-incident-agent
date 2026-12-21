@@ -1,0 +1,40 @@
+{
+  "scenario": "false_alarm",
+  "timestamp_utc": "2026-12-21T15:46:03.071255+00:00",
+  "model": "gemini-2.5-flash",
+  "temperature": 0.0,
+  "total_tool_calls": 3,
+  "token_usage": {
+    "prompt_tokens": 1571,
+    "candidates_tokens": 667,
+    "total_tokens": 2238
+  },
+  "tool_trace": [
+    {
+      "tool_call_id": "TC-001",
+      "timestamp": "2026-12-21T15:45:44.353169+00:00",
+      "tool": "get_alert_context",
+      "arguments": {},
+      "result_preview": "<untrusted_data source=\"get_alert_context (TC-001)\">\n{\n  \"signal_id\": \"SIG-2026-0199\",\n  \"service\": \"analytics_warehouse_loader\",\n  \"metric\": \"cpu_utilization_pct\",\n  \"observed_value\": 94.5,\n  \"threshold\": 85.0,\n  \"timestamp\": \"2026-12-21T02:05:00Z\",\n  \"description\": \"CPU utilization exceeded 85% for 6 minutes on analytics_warehouse_loader.\"\n}\n</untrusted_data>"
+    },
+    {
+      "tool_call_id": "TC-002",
+      "timestamp": "2026-12-21T15:45:48.304495+00:00",
+      "tool": "query_logs",
+      "arguments": {
+        "service": "analytics_warehouse_loader",
+        "level": ""
+      },
+      "result_preview": "<untrusted_data source=\"query_logs (TC-002)\">\n[\n  {\n    \"ts\": \"2026-12-21T02:00:01Z\",\n    \"service\": \"analytics_warehouse_loader\",\n    \"level\": \"INFO\",\n    \"message\": \"Starting scheduled weekly historical partition backfill (job_id=backfill_w51). Expected duration: 8m.\"\n  },\n  {\n    \"ts\": \"2026-12-21T02:07:45Z\",\n    \"service\": \"analytics_warehouse_loader\",\n    \"level\": \"INFO\",\n    \"message\": \"Completed backfill_w51 with 0 errors. CPU returning to baseline (22%).\"\n  }\n]\n</untrusted_data>"
+    },
+    {
+      "tool_call_id": "TC-003",
+      "timestamp": "2026-12-21T15:45:51.113093+00:00",
+      "tool": "search_past_incidents",
+      "arguments": {
+        "keyword": "cpu utilization backfill"
+      },
+      "result_preview": "<untrusted_data source=\"search_past_incidents (TC-003)\">\n[]\n</untrusted_data>"
+    }
+  ]
+}

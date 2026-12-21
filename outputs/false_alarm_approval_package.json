@@ -1,0 +1,56 @@
+{
+  "is_real_incident": false,
+  "verdict": "FALSE_ALARM",
+  "failure_domain": "infrastructure",
+  "severity": "LOW",
+  "timeline": [
+    {
+      "timestamp": "2026-12-21T02:00:01Z",
+      "event": "Scheduled weekly historical partition backfill started on analytics_warehouse_loader",
+      "citation": "TC-002"
+    },
+    {
+      "timestamp": "2026-12-21T02:05:00Z",
+      "event": "CPU utilization alert triggered at 94.5% during backfill execution",
+      "citation": "TC-001"
+    },
+    {
+      "timestamp": "2026-12-21T02:07:45Z",
+      "event": "Backfill job completed successfully and CPU utilization returned to normal baseline (22%)",
+      "citation": "TC-002"
+    }
+  ],
+  "hypotheses_tested": [
+    {
+      "hypothesis": "High CPU utilization is caused by an unmanaged runaway process or bug",
+      "status": "REFUTED",
+      "evidence": "Logs show the high CPU was explicitly driven by the scheduled weekly historical partition backfill job_id=backfill_w51, which completed successfully without errors."
+    }
+  ],
+  "root_cause": "The high CPU utilization was caused by a legitimate, scheduled weekly historical partition backfill job (backfill_w51) running as designed. CPU usage has already returned to baseline upon job completion.",
+  "causal_chain": [
+    "Scheduled weekly historical partition backfill job started",
+    "CPU utilization temporarily exceeded the 85% threshold due to heavy data processing",
+    "Backfill job finished successfully and CPU usage returned to baseline (22%)"
+  ],
+  "confidence": 0.99,
+  "confidence_rationale": "Clear log evidence explicitly links the CPU spike to a known scheduled backfill job that completed successfully and dropped CPU back to normal levels.",
+  "missing_evidence": [],
+  "supporting_citations": [
+    "TC-001",
+    "TC-002"
+  ],
+  "approval_package": {
+    "recommended_remediation": "No action required. Dismiss the alert as a false alarm resulting from expected scheduled batch processing.",
+    "risks": [
+      "None"
+    ],
+    "impact_and_blast_radius": "None",
+    "validation_steps": [
+      "Confirm CPU utilization remains at baseline levels",
+      "Verify completion status of job_id=backfill_w51 in scheduler logs"
+    ],
+    "rollback_plan": "None",
+    "human_action_required": "APPROVE"
+  }
+}
