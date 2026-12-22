@@ -1,32 +1,325 @@
-# Smart Incident Intelligence Agent (IITM FedEx SMART Center Hackathon)
+# Smart Incident Intelligence Agent
 
-A strictly **read-only**, evidence-grounded AI agentic workflow that observes abnormal data-platform signals, investigates across logs/configs/git/lineage, diagnoses root causes with confidence scores, and packages approval-ready remediation plans for human engineers.
+### Evidence-Grounded AI Incident Investigation & Root Cause Analysis
 
-If Gemini is temporarily unavailable (including HTTP 429 or 5xx responses), the
-agent retries each configured model and then uses a provider-independent Python
-fallback. The fallback calls the same read-only tools, cites their `TC-xxx`
-evidence IDs, never assigns a fabricated numeric confidence, and returns
-`INSUFFICIENT_EVIDENCE` when the retrieved facts do not establish causality.
+An AI-powered incident investigation system that investigates abnormal data-platform behaviour, correlates evidence across multiple sources, identifies potential root causes, and prepares human-reviewable remediation packages.
+
+Built with Python and Google Gemini, the system combines AI-assisted investigation with a deterministic fallback engine to maintain investigation capability during model-provider failures.
+
+**Core principle: Every diagnosis must be supported by retrieved evidence.**
+
+---
+
+## Overview
+
+Modern data platforms generate large volumes of logs, configuration changes, pipeline events and operational alerts. When failures occur, engineers must manually correlate these signals to identify the underlying cause.
+
+This process can be time-consuming, especially when evidence is distributed across multiple systems or when an alert does not represent a genuine incident.
+
+Smart Incident Intelligence Agent aims to simplify this investigation process.
+
+Instead of generating a diagnosis from an alert alone, the agent collects evidence through read-only investigation tools, examines relationships between observations, and produces a structured incident report with traceable evidence references.
+
+The system also includes a Python-based fallback investigation mechanism for situations where the Gemini API is unavailable.
+
+## Key Features
+
+- **AI-assisted investigation:** Uses Google Gemini to analyse incident evidence.
+- **Multi-source evidence collection:** Investigates alerts, logs, pipeline configurations, Git changes, data lineage and historical incidents.
+- **Evidence-grounded diagnosis:** Connects root-cause hypotheses to actual retrieved evidence.
+- **Deterministic fallback:** Provides a local investigation path when Gemini is unavailable.
+- **False-alarm analysis:** Evaluates whether abnormal signals represent genuine incidents or expected operational activity.
+- **Security guardrails:** Masks sensitive information and treats external log and commit content as untrusted data.
+- **Read-only architecture:** Investigation tools do not perform operational mutations.
+- **Human-reviewable approval packages:** Structures proposed remediation for engineering review.
+- **Investigation traces:** Records tool calls and evidence references for auditability.
 
 ## Architecture
-- **Observe & Detect:** Classifies real incidents vs. false alarms, failure domain, and severity.
-- **Investigate:** Dynamically invokes read-only tools (`get_alert_context`, `query_logs`, `get_pipeline_config`, `get_git_diff`, `get_lineage`, `search_past_incidents`).
-- **Guardrails:**
-  - Strict read-only tool allowlist (zero write/mutation methods).
-  - Automatic secret/PII regex masking (`tools/guardrails.py`).
-  - `<untrusted_data>` wrapping to block prompt injection inside logs/commits.
-  - Mandatory `TC-xxx` evidence citations for every claim.
-- **Human Approval Gate:** Outputs both `outputs/<scenario>_approval_package.json` and `outputs/<scenario>_approval_package.md` plus full reasoning traces (`outputs/<scenario>_trace.json`).
 
-The fallback is generic: it uses facts present in the scenario's alert, logs,
-configuration, and incident history rather than matching incident IDs or
-hardcoded remediation text. Gemini output is still treated as untrusted input;
-the local fallback is available so a provider outage does not prevent a safe,
-read-only investigation result.
+```text
+             INCIDENT ALERT
+                   |
+                   v
+          INVESTIGATION AGENT
+                   |
+                   v
+        READ-ONLY EVIDENCE TOOLS
+                   |
+       +-----------+-----------+
+       |           |           |
+       v           v           v
+      Logs      Pipeline     Git Changes
+                Config
+       |           |           |
+       +-----------+-----------+
+                   |
+       +-----------+-----------+
+       |           |           |
+       v           v           v
+     Lineage    Alert       Historical
+               Context      Incidents
+                   |
+                   v
+          EVIDENCE COLLECTION
+                   |
+                   v
+           GEMINI INVESTIGATION
+                   |
+          +--------+--------+
+          |                 |
+          v                 v
+     VALID RESPONSE    PROVIDER FAILURE
+          |                 |
+          |                 v
+          |          PYTHON FALLBACK
+          |                 |
+          +--------+--------+
+                   |
+                   v
+          REPORT VALIDATION
+                   |
+                   v
+           INCIDENT REPORT
+                   |
+                   v
+        HUMAN REVIEW / APPROVAL
+                   |
+                   v
+         REMEDIATION PROPOSAL
+```
 
-## One-Command Setup & Run
+*Architecture diagram represents the intended workflow. Consult the implementation and design document for the currently implemented validation and fallback behaviour.*
+
+## Investigation Tools
+
+The agent uses six read-only tools:
+
+| Tool | Responsibility |
+|---|---|
+| `get_alert_context` | Retrieves the original incident alert and context |
+| `query_logs` | Collects relevant operational log evidence |
+| `get_pipeline_config` | Retrieves pipeline configuration |
+| `get_git_diff` | Inspects recent code or configuration changes |
+| `get_lineage` | Examines upstream and downstream data relationships |
+| `search_past_incidents` | Retrieves historical incidents for comparison |
+
+Each tool call receives a trace identifier such as `TC-001`, allowing evidence references to be connected to the investigation record.
+
+## How It Works
+
+**1. Incident observation**
+
+The system receives an incident scenario containing an abnormal operational signal.
+
+**2. Evidence collection**
+
+The investigation tools retrieve relevant information from the simulated operational environment.
+
+**3. Evidence analysis**
+
+The agent examines relationships between the alert, logs, configuration, code changes, lineage and historical incidents.
+
+**4. AI investigation**
+
+Google Gemini analyses the collected evidence and generates a structured investigation result.
+
+**5. Fallback investigation**
+
+If Gemini is unavailable, the local Python fallback attempts to produce an evidence-based result without depending on the external model.
+
+**6. Report generation**
+
+The system prepares an incident report, supporting evidence references and a human-reviewable remediation package.
+
+## Example Investigation Scenarios
+
+### Scenario 1: Schema Drift
+
+**Problem:** An upstream data field changes while a downstream pipeline continues expecting the previous field name.
+
+The investigation examines:
+- Missing-field errors in operational logs.
+- Expected fields in pipeline configuration.
+- Recent Git changes.
+- Data lineage and historical incident evidence.
+
+**Expected investigation outcome:** Identify a potential schema mismatch and explain the evidence supporting the hypothesis.
+
+### Scenario 2: False Alarm
+
+**Problem:** CPU utilisation increases during a scheduled data backfill operation.
+
+The investigation examines:
+- CPU-related alert information.
+- Scheduled workload configuration.
+- Backfill completion evidence.
+- Error logs and recovery observations.
+- Historical incident comparisons.
+
+**Expected investigation outcome:** Determine whether the available evidence supports a benign scheduled workload or requires further investigation.
+
+*These scenarios are simulated demonstrations, not production incident integrations.*
+
+## Reliability and Safety
+
+### Provider-independent fallback
+
+External AI services can experience rate limits, temporary outages and server errors.
+
+The system includes a Python fallback investigation path so that a provider failure does not automatically prevent an investigation result.
+
+### Read-only investigation
+
+The system is designed to inspect evidence rather than modify production infrastructure.
+
+It does not automatically:
+- Modify pipeline configurations.
+- Deploy code changes.
+- Restart production services.
+- Delete or alter operational data.
+
+### Security guardrails
+
+- Sensitive information masking.
+- Untrusted-data handling for external logs and commit content.
+- Restricted read-only tool access.
+- Evidence traceability.
+
+### Human oversight
+
+The agent prepares remediation recommendations for engineering review. Human engineers remain responsible for approving and executing operational changes.
+
+## Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Python | Core application and fallback logic |
+| Google Gemini | AI-assisted investigation |
+| Google GenAI SDK | Gemini integration |
+| JSON | Scenario definitions and structured reports |
+| Pytest | Automated testing |
+| Git & GitHub | Version control |
+
+## Project Structure
+
+```text
+smart-incident-agent/
+│
+├── agent/
+│   ├── graph.py
+│   └── prompts.py
+│
+├── tools/
+│   ├── readonly_tools.py
+│   └── guardrails.py
+│
+├── scenarios/
+│   ├── schema_drift.json
+│   └── false_alarm.json
+│
+├── tests/
+├── outputs/
+├── run.py
+├── requirements.txt
+└── README.md
+```
+
+## Installation and Setup
+
+**Prerequisites**
+- Python version compatible with the project dependencies.
+- Git.
+- Google Gemini API key for AI-powered investigation.
+
+**1. Clone the repository**
+
+```bash
+git clone https://github.com/kumaran-neotech/smart-incident-agent.git
+cd smart-incident-agent
+```
+
+**2. Install dependencies**
+
 ```bash
 python -m pip install -r requirements.txt
-# Add GEMINI_API_KEY=your_key to .env
+```
+
+**3. Configure environment variables**
+
+Create a `.env` file in the project root:
+
+```env
+GEMINI_API_KEY=your_api_key_here
+```
+
+Never commit your API key or other secrets.
+
+**4. Run an investigation**
+
+```bash
 python run.py --scenario schema_drift
+```
+
+Run the false-alarm scenario:
+
+```bash
 python run.py --scenario false_alarm
+```
+
+**5. Run tests**
+
+```bash
+python -m pytest -v
+```
+
+## Outputs
+
+The application generates investigation artefacts under the `outputs/` directory.
+
+Depending on the implemented report writer, these may include:
+
+- Structured incident reports.
+- Human-reviewable approval packages.
+- Investigation traces.
+- Evidence references and tool-call records.
+
+Inspect the generated files to understand how the agent reached its conclusion.
+
+## Documentation
+
+Additional technical documentation:
+
+- [System Design](docs/DESIGN_DOCUMENT.md)
+- [Approval Package](docs/APPROVAL_PACKAGE.md)
+- [Investigation Traces](docs/REASONING_TRACES.md)
+- [AI Usage Declaration](docs/AI_USAGE_DECLARATION.md)
+
+## Current Limitations
+
+- Demonstration scenarios use simulated operational data.
+- Production observability integrations are not established.
+- Investigation quality depends on the evidence retrieved.
+- External Gemini availability may affect AI-assisted investigation.
+- A fallback result is not a substitute for human engineering judgement.
+- Automated remediation is outside the read-only system's scope.
+
+## Future Scope
+
+- Integration with real observability platforms.
+- Support for additional incident categories.
+- Stronger contradiction detection and evidence validation.
+- Improved incident correlation across multiple services.
+- Historical incident knowledge retrieval.
+- Interactive investigation dashboard.
+- Human-approved remediation workflows.
+- Automated regression testing and continuous integration.
+
+## Project Objective
+
+To explore how AI agents can make incident investigation more explainable, reliable and evidence-driven while keeping operational decisions under human control.
+
+---
+
+**Repository:** https://github.com/kumaran-neotech/smart-incident-agent
+
+**Developed as an AI engineering project exploring agentic workflows, evidence-grounded reasoning and reliable incident investigation.**
