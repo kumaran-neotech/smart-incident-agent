@@ -1,4 +1,5 @@
 """Strict-but-extensible validation models for investigation reports."""
+import re
 from typing import List, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -18,6 +19,18 @@ class Hypothesis(BaseModel):
     hypothesis: str = Field(min_length=1)
     status: HypothesisStatus
     evidence: str = Field(min_length=1)
+    # Optional extensions preserve compatibility with existing Gemini/fallback reports.
+    hypothesis_id: Optional[str] = Field(default=None, min_length=1)
+    supporting_evidence: List[str] = Field(default_factory=list)
+    contradicting_evidence: List[str] = Field(default_factory=list)
+
+    @field_validator("supporting_evidence", "contradicting_evidence")
+    @classmethod
+    def evidence_ids_are_well_formed(cls, values):
+        for value in values:
+            if not re.fullmatch(r"TC-\d{3}", value):
+                raise ValueError("evidence references must use the TC-xxx format")
+        return values
 
 class ApprovalPackage(BaseModel):
     model_config = ConfigDict(extra="forbid")
