@@ -10,6 +10,8 @@ from google.genai import errors, types
 
 from agent.prompts import SYSTEM_PROMPT
 from tools.readonly_tools import ReadOnlyPlatformTools
+from agent.report_schema import validate_report
+from agent.evidence_validator import validate_citations, detect_contradictions, calculate_confidence
 
 FALLBACK_MODELS = [
     os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
@@ -56,7 +58,8 @@ def _fallback_package(platform: ReadOnlyPlatformTools) -> Dict[str, Any]:
     renamed_fields = set(re.findall(r"[-+]\\?['\"]([\w]+)", searchable_commits))
     available_fields = set(re.findall(r"available keys:\s*\[([^\]]+)\]", " ".join(messages), re.I))
     available_fields = set(re.findall(r"['\"]([\w]+)['\"]", " ".join(available_fields)))
-    if missing_fields and any(field in searchable_config for field in missing_fields):
+    active_sql = " ".join(str(v.get("sql", "")) for v in configs.values()) if isinstance(configs, dict) else searchable_config
+    if missing_fields and any(re.search(rf"\b{re.escape(field)}\b", active_sql, re.I) for field in missing_fields):
         field = sorted(missing_fields)[0]
         candidates = available_fields | renamed_fields
         replacement = next((x for x in candidates if x != field and "amount" in x.lower()), None)
@@ -89,7 +92,7 @@ def _fallback_package(platform: ReadOnlyPlatformTools) -> Dict[str, Any]:
         missing.append("A corroborating relationship between the symptom and a cause was not retrieved.")
         chain.append("Available evidence is insufficient to establish causality.")
 
-    return {
+    result = {
         "is_real_incident": real,
         "verdict": verdict,
         "failure_domain": domain,
@@ -98,8 +101,8 @@ def _fallback_package(platform: ReadOnlyPlatformTools) -> Dict[str, Any]:
         "hypotheses_tested": [{"hypothesis": root, "status": hypothesis_status, "evidence": ", ".join(f"[{x}]" for x in support)}],
         "root_cause": root,
         "causal_chain": chain,
-        "confidence": None,
-        "confidence_rationale": "No numeric confidence is assigned by the deterministic fallback; conclusions are limited to retrieved evidence.",
+        "confidence": 0.0,
+        "confidence_rationale": "",
         "missing_evidence": missing,
         "supporting_citations": support,
         "approval_package": {
@@ -111,6 +114,18 @@ def _fallback_package(platform: ReadOnlyPlatformTools) -> Dict[str, Any]:
             "human_action_required": "SEND_BACK" if verdict != "FALSE_ALARM" else "APPROVE",
         },
     }
+    contradictions = detect_contradictions(platform.evidence)
+    confidence = calculate_confidence(result, platform.evidence, contradictions)
+    result["confidence"] = confidence["confidence"]
+    result["confidence_rationale"] = confidence["rationale"]
+    citation_check = validate_citations(result, platform.evidence)
+    if not citation_check["valid"] or contradictions:
+        result["verdict"] = "INSUFFICIENT_EVIDENCE"
+        result["is_real_incident"] = None
+        result["approval_package"]["human_action_required"] = "SEND_BACK"
+        result["missing_evidence"].append("Citation or contradiction validation prevented confirmation.")
+    validate_report(result)
+    return result
 
 
 def run_investigation(scenario_name: str) -> Tuple[Dict[str, Any], Dict[str, Any]]:
@@ -212,6 +227,23 @@ def run_investigation(scenario_name: str) -> Tuple[Dict[str, Any], Dict[str, Any
             "raw_output": raw_text,
         }
 
+    validation = {"schema_valid": False, "citation_valid": False, "contradictions": []}
+    try:
+        validate_report(package)
+        validation["schema_valid"] = True
+        validation["citation_result"] = validate_citations(package, platform.evidence)
+        validation["citation_valid"] = validation["citation_result"]["valid"]
+        validation["contradictions"] = detect_contradictions(platform.evidence)
+        if not validation["citation_valid"] or validation["contradictions"]:
+            raise ValueError("evidence validation failed")
+        confidence = calculate_confidence(package, platform.evidence, validation["contradictions"])
+        package["confidence"] = confidence["confidence"]
+        package["confidence_rationale"] = confidence["rationale"]
+        validate_report(package)
+    except Exception as exc:
+        validation["error"] = f"{type(exc).__name__}: {exc}"
+        package = _fallback_package(platform)
+
     usage = response.usage_metadata
     trace_and_usage = {
         "scenario": scenario_name,
@@ -225,6 +257,7 @@ def run_investigation(scenario_name: str) -> Tuple[Dict[str, Any], Dict[str, Any
             "total_tokens": getattr(usage, "total_token_count", None),
         },
         "tool_trace": platform.trace,
+        "validation": validation,
     }
 
     return package, trace_and_usage

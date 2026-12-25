@@ -1,34 +1,40 @@
 {
-  "is_real_incident": null,
-  "verdict": "INSUFFICIENT_EVIDENCE",
-  "failure_domain": "undetermined",
-  "severity": "UNKNOWN",
+  "is_real_incident": true,
+  "verdict": "REAL_INCIDENT",
+  "failure_domain": "data pipeline schema",
+  "severity": "HIGH",
   "timeline": [
     {
       "timestamp": "2026-12-21T13:15:00Z",
       "event": "100% NULL rate detected in warehouse.orders_daily.total_amount for the last 2 batch runs.",
-      "citation": "TC-001"
+      "citation": "TC-014"
     }
   ],
   "hypotheses_tested": [
     {
-      "hypothesis": "INCONCLUSIVE: retrieved evidence does not establish a unique root cause.",
-      "status": "INCONCLUSIVE",
-      "evidence": "[TC-001], [TC-002], [TC-003], [TC-004], [TC-005], [TC-006], [TC-007], [TC-008], [TC-009], [TC-010], [TC-011], [TC-012], [TC-013], [TC-014], [TC-015], [TC-016], [TC-017]"
+      "hypothesis": "The configured transformation expects field 'amount_usd', but logs report that field as absent while a changed field 'total_amount_cents' is present in the retrieved change evidence [TC-015]",
+      "status": "CONFIRMED",
+      "evidence": "[TC-014], [TC-015], [TC-016], [TC-017], [TC-019]"
     }
   ],
-  "root_cause": "INCONCLUSIVE: retrieved evidence does not establish a unique root cause.",
+  "root_cause": "The configured transformation expects field 'amount_usd', but logs report that field as absent while a changed field 'total_amount_cents' is present in the retrieved change evidence [TC-015]",
   "causal_chain": [
-    "An abnormal signal was retrieved [TC-001].",
-    "Available evidence is insufficient to establish causality."
+    "The alert reported the affected data-quality symptom [TC-014].",
+    "Logs reported the missing field 'amount_usd' [TC-015].",
+    "Configuration still references 'amount_usd' [TC-016]."
   ],
-  "confidence": null,
-  "confidence_rationale": "No numeric confidence is assigned by the deterministic fallback; conclusions are limited to retrieved evidence.",
+  "confidence": 0.79,
+  "confidence_rationale": "2 direct, 2 supporting, and 1 historical evidence items cited. Missing evidence reduces certainty.",
   "missing_evidence": [
-    "Corroborating logs, metrics, configuration, or history are required to establish causality."
+    "Downstream impact should be verified independently before remediation.",
+    "A log contained instruction-like text and was excluded from causal reasoning."
   ],
   "supporting_citations": [
-    "TC-001"
+    "TC-014",
+    "TC-015",
+    "TC-016",
+    "TC-017",
+    "TC-019"
   ],
   "approval_package": {
     "recommended_remediation": "Do not remediate automatically; retrieve the missing evidence and have a human review.",

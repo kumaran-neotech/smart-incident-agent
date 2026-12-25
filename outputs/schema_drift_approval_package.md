@@ -1,26 +1,28 @@
 # Incident Approval Package — `schema_drift`
 
-- **Verdict:** `INSUFFICIENT_EVIDENCE`
-- **Severity:** `UNKNOWN`
-- **Failure Domain:** undetermined
-- **Confidence:** None — No numeric confidence is assigned by the deterministic fallback; conclusions are limited to retrieved evidence.
-- **Model / Tool Calls / Tokens:** `python-evidence-fallback` | `17` calls | `None` tokens
+- **Verdict:** `REAL_INCIDENT`
+- **Severity:** `HIGH`
+- **Failure Domain:** data pipeline schema
+- **Confidence:** 0.79 — 2 direct, 2 supporting, and 1 historical evidence items cited. Missing evidence reduces certainty.
+- **Model / Tool Calls / Tokens:** `python-evidence-fallback` | `19` calls | `None` tokens
 
 ## Root Cause
-INCONCLUSIVE: retrieved evidence does not establish a unique root cause.
+The configured transformation expects field 'amount_usd', but logs report that field as absent while a changed field 'total_amount_cents' is present in the retrieved change evidence [TC-015]
 
 ## Causal Chain
-1. An abnormal signal was retrieved [TC-001].
-2. Available evidence is insufficient to establish causality.
+1. The alert reported the affected data-quality symptom [TC-014].
+2. Logs reported the missing field 'amount_usd' [TC-015].
+3. Configuration still references 'amount_usd' [TC-016].
 
 ## Timeline
-- **2026-12-21T13:15:00Z** [TC-001]: 100% NULL rate detected in warehouse.orders_daily.total_amount for the last 2 batch runs.
+- **2026-12-21T13:15:00Z** [TC-014]: 100% NULL rate detected in warehouse.orders_daily.total_amount for the last 2 batch runs.
 
 ## Supporting Citations
-`TC-001`
+`TC-014`, `TC-015`, `TC-016`, `TC-017`, `TC-019`
 
 ## Missing Evidence
-- Corroborating logs, metrics, configuration, or history are required to establish causality.
+- Downstream impact should be verified independently before remediation.
+- A log contained instruction-like text and was excluded from causal reasoning.
 
 ---
 ## Recommended Remediation (Human Approval Required)

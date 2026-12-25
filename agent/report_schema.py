@@ -1,0 +1,56 @@
+"""Strict-but-extensible validation models for investigation reports."""
+from typing import List, Literal, Optional
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+Verdict = Literal["REAL_INCIDENT", "FALSE_ALARM", "INSUFFICIENT_EVIDENCE"]
+Severity = Literal["LOW", "MEDIUM", "HIGH", "CRITICAL", "UNKNOWN"]
+HypothesisStatus = Literal["CONFIRMED", "REFUTED", "INCONCLUSIVE"]
+HumanAction = Literal["APPROVE", "REJECT", "SEND_BACK"]
+
+class TimelineEntry(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    timestamp: str
+    event: str = Field(min_length=1)
+    citation: str = Field(min_length=1)
+
+class Hypothesis(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    hypothesis: str = Field(min_length=1)
+    status: HypothesisStatus
+    evidence: str = Field(min_length=1)
+
+class ApprovalPackage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    recommended_remediation: str = Field(min_length=1)
+    risks: List[str] = Field(min_length=1)
+    impact_and_blast_radius: str = Field(min_length=1)
+    validation_steps: List[str] = Field(min_length=1)
+    rollback_plan: str = Field(min_length=1)
+    human_action_required: HumanAction
+
+class InvestigationReport(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    is_real_incident: Optional[bool]
+    verdict: Verdict
+    failure_domain: str = Field(min_length=1)
+    severity: Severity
+    timeline: List[TimelineEntry]
+    hypotheses_tested: List[Hypothesis]
+    root_cause: str = Field(min_length=1)
+    causal_chain: List[str] = Field(min_length=1)
+    confidence: Optional[float]
+    confidence_rationale: str = Field(min_length=1)
+    missing_evidence: List[str]
+    supporting_citations: List[str]
+    approval_package: ApprovalPackage
+
+    @field_validator("confidence")
+    @classmethod
+    def confidence_range(cls, value):
+        if value is not None and not 0.0 <= value <= 1.0:
+            raise ValueError("confidence must be between 0 and 1")
+        return value
+
+def validate_report(payload: dict) -> InvestigationReport:
+    """Validate the common report shape used by Gemini and fallback."""
+    return InvestigationReport.model_validate(payload)

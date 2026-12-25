@@ -1,56 +1,49 @@
 {
   "is_real_incident": false,
   "verdict": "FALSE_ALARM",
-  "failure_domain": "infrastructure",
+  "failure_domain": "scheduled workload",
   "severity": "LOW",
   "timeline": [
     {
-      "timestamp": "2026-12-21T02:00:01Z",
-      "event": "Scheduled weekly historical partition backfill started on analytics_warehouse_loader",
-      "citation": "TC-002"
-    },
-    {
       "timestamp": "2026-12-21T02:05:00Z",
-      "event": "CPU utilization alert triggered at 94.5% during backfill execution",
-      "citation": "TC-001"
-    },
-    {
-      "timestamp": "2026-12-21T02:07:45Z",
-      "event": "Backfill job completed successfully and CPU utilization returned to normal baseline (22%)",
-      "citation": "TC-002"
+      "event": "CPU utilization exceeded 85% for 6 minutes on analytics_warehouse_loader.",
+      "citation": "TC-006"
     }
   ],
   "hypotheses_tested": [
     {
-      "hypothesis": "High CPU utilization is caused by an unmanaged runaway process or bug",
-      "status": "REFUTED",
-      "evidence": "Logs show the high CPU was explicitly driven by the scheduled weekly historical partition backfill job_id=backfill_w51, which completed successfully without errors."
+      "hypothesis": "The alert coincided with expected scheduled work that completed cleanly and returned the measured signal toward baseline [TC-007], [TC-008].",
+      "status": "CONFIRMED",
+      "evidence": "[TC-006], [TC-007], [TC-008], [TC-011]"
     }
   ],
-  "root_cause": "The high CPU utilization was caused by a legitimate, scheduled weekly historical partition backfill job (backfill_w51) running as designed. CPU usage has already returned to baseline upon job completion.",
+  "root_cause": "The alert coincided with expected scheduled work that completed cleanly and returned the measured signal toward baseline [TC-007], [TC-008].",
   "causal_chain": [
-    "Scheduled weekly historical partition backfill job started",
-    "CPU utilization temporarily exceeded the 85% threshold due to heavy data processing",
-    "Backfill job finished successfully and CPU usage returned to baseline (22%)"
+    "The abnormal signal was retrieved [TC-006].",
+    "Logs show work starting and completing without the reported failure condition [TC-007].",
+    "Configuration contains scheduling or maintenance evidence [TC-008]."
   ],
-  "confidence": 0.99,
-  "confidence_rationale": "Clear log evidence explicitly links the CPU spike to a known scheduled backfill job that completed successfully and dropped CPU back to normal levels.",
-  "missing_evidence": [],
+  "confidence": 0.76,
+  "confidence_rationale": "2 direct, 1 supporting, and 1 historical evidence items cited. Missing evidence reduces certainty.",
+  "missing_evidence": [
+    "No independent downstream SLA metric was retrieved."
+  ],
   "supporting_citations": [
-    "TC-001",
-    "TC-002"
+    "TC-006",
+    "TC-007",
+    "TC-008",
+    "TC-011"
   ],
   "approval_package": {
-    "recommended_remediation": "No action required. Dismiss the alert as a false alarm resulting from expected scheduled batch processing.",
+    "recommended_remediation": "No automatic change. Have a human review alert suppression policy and validate downstream impact before any change.",
     "risks": [
-      "None"
+      "Changing alert policy without validating downstream impact could hide a real incident."
     ],
-    "impact_and_blast_radius": "None",
+    "impact_and_blast_radius": "No impact is asserted by the fallback beyond the retrieved records.",
     "validation_steps": [
-      "Confirm CPU utilization remains at baseline levels",
-      "Verify completion status of job_id=backfill_w51 in scheduler logs"
+      "Review the cited tool-call evidence and verify the relevant service metrics independently."
     ],
-    "rollback_plan": "None",
+    "rollback_plan": "Any approved alert-policy change must have its prior configuration restored by a human operator.",
     "human_action_required": "APPROVE"
   }
 }

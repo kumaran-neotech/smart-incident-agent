@@ -2,42 +2,40 @@
 
 - **Verdict:** `FALSE_ALARM`
 - **Severity:** `LOW`
-- **Failure Domain:** infrastructure
-- **Confidence:** 0.99 — Clear log evidence explicitly links the CPU spike to a known scheduled backfill job that completed successfully and dropped CPU back to normal levels.
-- **Model / Tool Calls / Tokens:** `gemini-2.5-flash` | `3` calls | `2238` tokens
+- **Failure Domain:** scheduled workload
+- **Confidence:** 0.76 — 2 direct, 1 supporting, and 1 historical evidence items cited. Missing evidence reduces certainty.
+- **Model / Tool Calls / Tokens:** `gemini-2.5-flash` | `11` calls | `2436` tokens
 
 ## Root Cause
-The high CPU utilization was caused by a legitimate, scheduled weekly historical partition backfill job (backfill_w51) running as designed. CPU usage has already returned to baseline upon job completion.
+The alert coincided with expected scheduled work that completed cleanly and returned the measured signal toward baseline [TC-007], [TC-008].
 
 ## Causal Chain
-1. Scheduled weekly historical partition backfill job started
-2. CPU utilization temporarily exceeded the 85% threshold due to heavy data processing
-3. Backfill job finished successfully and CPU usage returned to baseline (22%)
+1. The abnormal signal was retrieved [TC-006].
+2. Logs show work starting and completing without the reported failure condition [TC-007].
+3. Configuration contains scheduling or maintenance evidence [TC-008].
 
 ## Timeline
-- **2026-12-21T02:00:01Z** [TC-002]: Scheduled weekly historical partition backfill started on analytics_warehouse_loader
-- **2026-12-21T02:05:00Z** [TC-001]: CPU utilization alert triggered at 94.5% during backfill execution
-- **2026-12-21T02:07:45Z** [TC-002]: Backfill job completed successfully and CPU utilization returned to normal baseline (22%)
+- **2026-12-21T02:05:00Z** [TC-006]: CPU utilization exceeded 85% for 6 minutes on analytics_warehouse_loader.
 
 ## Supporting Citations
-`TC-001`, `TC-002`
+`TC-006`, `TC-007`, `TC-008`, `TC-011`
 
 ## Missing Evidence
+- No independent downstream SLA metric was retrieved.
 
 ---
 ## Recommended Remediation (Human Approval Required)
-No action required. Dismiss the alert as a false alarm resulting from expected scheduled batch processing.
+No automatic change. Have a human review alert suppression policy and validate downstream impact before any change.
 
-**Impact & Blast Radius:** None
+**Impact & Blast Radius:** No impact is asserted by the fallback beyond the retrieved records.
 
 ### Risks
-- None
+- Changing alert policy without validating downstream impact could hide a real incident.
 
 ### Validation Steps
-- Confirm CPU utilization remains at baseline levels
-- Verify completion status of job_id=backfill_w51 in scheduler logs
+- Review the cited tool-call evidence and verify the relevant service metrics independently.
 
 ### Rollback Plan
-None
+Any approved alert-policy change must have its prior configuration restored by a human operator.
 
 > **Decision Gate:** `APPROVE`
