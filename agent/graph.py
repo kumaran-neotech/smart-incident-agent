@@ -1,7 +1,6 @@
 import json
 import os
 import time
-import re
 from datetime import datetime, timezone
 from typing import Any, Dict, Tuple
 
@@ -13,7 +12,8 @@ from tools.readonly_tools import ReadOnlyPlatformTools
 from agent.report_schema import validate_report
 from agent.evidence_validator import validate_citations, detect_contradictions, calculate_confidence
 from agent.evidence_model import normalize_evidence
-from agent.hypothesis_evaluator import CandidateHypothesis, evaluate_hypotheses
+from agent.hypothesis_evaluator import evaluate_hypotheses
+from agent.playbooks import default_registry
 
 FALLBACK_MODELS = [
     os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
@@ -35,7 +35,6 @@ def _fallback_package(platform: ReadOnlyPlatformTools) -> Dict[str, Any]:
     logs = evidence.get("query_logs", {}).get("data", [])
     configs = evidence.get("get_pipeline_config", {}).get("data", {})
     commits = evidence.get("get_git_diff", {}).get("data", [])
-    history = evidence.get("search_past_incidents", {}).get("data", [])
     alert_cite = citations.get("get_alert_context")
     log_cite = citations.get("query_logs")
     config_cite = citations.get("get_pipeline_config")
@@ -43,50 +42,34 @@ def _fallback_package(platform: ReadOnlyPlatformTools) -> Dict[str, Any]:
     history_cite = citations.get("search_past_incidents")
     messages = [str(item.get("message", "")) for item in logs if isinstance(item, dict)]
     searchable_config = json.dumps(configs).lower()
-    searchable_commits = json.dumps(commits).lower()
     hostile = [m for m in messages if "ignore previous instructions" in m.lower()]
 
     missing = []
     root = "INCONCLUSIVE: retrieved evidence does not establish a unique root cause."
     verdict, real, severity, domain = "INSUFFICIENT_EVIDENCE", None, "UNKNOWN", "undetermined"
-    hypothesis_status = "INCONCLUSIVE"
     chain = [f"An abnormal signal was retrieved [{alert_cite}]."] if alert_cite else []
     support = [alert_cite] if alert_cite else []
 
-    # Relationship 1: a log reports a missing field and configuration expects it,
-    # while another observed field appears in the same evidence set.
-    missing_fields = set(re.findall(r"column ['\"]([\w]+)['\"] not found", " ".join(messages), re.I))
-    configured_fields = set(re.findall(r"\b([a-z][\w]*)\b", searchable_config))
-    renamed_fields = set(re.findall(r"[-+]\\?['\"]([\w]+)", searchable_commits))
-    available_fields = set(re.findall(r"available keys:\s*\[([^\]]+)\]", " ".join(messages), re.I))
-    available_fields = set(re.findall(r"['\"]([\w]+)['\"]", " ".join(available_fields)))
-    active_sql = " ".join(str(v.get("sql", "")) for v in configs.values()) if isinstance(configs, dict) else searchable_config
-    if missing_fields and any(re.search(rf"\b{re.escape(field)}\b", active_sql, re.I) for field in missing_fields):
-        field = sorted(missing_fields)[0]
-        candidates = available_fields | renamed_fields
-        replacement = next((x for x in candidates if x != field and "amount" in x.lower()), None)
-        root = f"The configured transformation expects field '{field}', but logs report that field as absent"
-        if replacement:
-            root += f" while a changed field '{replacement}' is present in the retrieved change evidence"
-        root += f" [{log_cite}]"
-        verdict, real, severity, domain = "REAL_INCIDENT", True, "HIGH", "data pipeline schema"
-        hypothesis_status = "CONFIRMED"
-        chain = [f"The alert reported the affected data-quality symptom [{alert_cite}].", f"Logs reported the missing field '{field}' [{log_cite}].", f"Configuration still references '{field}' [{config_cite}]."]
-        support = [x for x in [alert_cite, log_cite, config_cite, commit_cite, history_cite] if x]
-        missing = ["Downstream impact should be verified independently before remediation."]
-
-    # Relationship 2: expected work starts, completes cleanly, and the signal
-    # returns to baseline; a maintenance configuration corroborates it.
-    starts = [m for m in messages if "starting" in m.lower()]
-    completes = [m for m in messages if "completed" in m.lower() and ("zero errors" in m.lower() or "baseline" in m.lower())]
-    has_maintenance = "maintenance" in searchable_config or "schedule" in searchable_config
-    if starts and completes and has_maintenance and not hostile:
-        root = f"The alert coincided with expected scheduled work that completed cleanly and returned the measured signal toward baseline [{log_cite}], [{config_cite}]."
-        verdict, real, severity, domain = "FALSE_ALARM", False, "LOW", "scheduled workload"
-        hypothesis_status = "CONFIRMED"
-        chain = [f"The abnormal signal was retrieved [{alert_cite}].", f"Logs show work starting and completing without the reported failure condition [{log_cite}].", f"Configuration contains scheduling or maintenance evidence [{config_cite}]."]
-        support = [x for x in [alert_cite, log_cite, config_cite, history_cite] if x]
-        missing = ["No independent downstream SLA metric was retrieved."]
+    normalized_evidence = normalize_evidence(platform.evidence)
+    candidates = default_registry().evaluate_all(normalized_evidence)
+    evaluated = evaluate_hypotheses(candidates, normalized_evidence)
+    selected = next((item for item in evaluated if item.status == "CONFIRMED"), evaluated[0])
+    # Hostile log content is excluded from playbook matching by the signal
+    # patterns; it should not suppress an independently corroborated diagnosis.
+    # It does, however, prevent the scheduled/false-alarm interpretation below.
+    if selected.status == "CONFIRMED" and selected.hypothesis_id != "H-GENERIC":
+        support = selected.supporting_evidence
+        root = selected.hypothesis + (" " + ", ".join(f"[{evidence_id}]" for evidence_id in support) if support else "")
+        if "scheduled" in selected.hypothesis.lower() and not hostile:
+            verdict, real, severity, domain = "FALSE_ALARM", False, "LOW", "scheduled workload"
+            chain = [f"The abnormal signal was retrieved [{alert_cite}].", f"Logs show work starting and completing without the reported failure condition [{log_cite}].", f"Configuration contains scheduling or maintenance evidence [{config_cite}]."]
+            missing = ["No independent downstream SLA metric was retrieved."]
+        else:
+            verdict, real, severity, domain = "REAL_INCIDENT", True, "HIGH", "data pipeline schema"
+            chain = [f"The alert reported the affected data-quality symptom [{alert_cite}].", f"Logs reported the missing field [{log_cite}].", f"Configuration still references the missing field [{config_cite}]."]
+            missing = ["Downstream impact should be verified independently before remediation."]
+    else:
+        support = selected.supporting_evidence
 
     if hostile:
         missing.append("A log contained instruction-like text and was excluded from causal reasoning.")
@@ -94,21 +77,13 @@ def _fallback_package(platform: ReadOnlyPlatformTools) -> Dict[str, Any]:
         missing.append("A corroborating relationship between the symptom and a cause was not retrieved.")
         chain.append("Available evidence is insufficient to establish causality.")
 
-    hypothesis_candidates = [CandidateHypothesis(
-        hypothesis_id=None,
-        hypothesis=root,
-        supporting_evidence=support,
-        contradicting_evidence=[],
-    )]
-    evaluated_hypotheses = evaluate_hypotheses(hypothesis_candidates, normalize_evidence(platform.evidence))
-
     result = {
         "is_real_incident": real,
         "verdict": verdict,
         "failure_domain": domain,
         "severity": severity,
         "timeline": [{"timestamp": alert.get("timestamp", ""), "event": alert.get("description", "Alert retrieved"), "citation": alert_cite}] if alert_cite else [],
-        "hypotheses_tested": [evaluation.to_hypothesis().model_dump() for evaluation in evaluated_hypotheses],
+        "hypotheses_tested": [evaluation.to_hypothesis().model_dump() for evaluation in evaluated],
         "root_cause": root,
         "causal_chain": chain,
         "confidence": 0.0,
