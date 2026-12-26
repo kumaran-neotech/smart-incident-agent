@@ -1,0 +1,78 @@
+{
+  "is_real_incident": true,
+  "verdict": "REAL_INCIDENT",
+  "failure_domain": "data pipeline schema",
+  "severity": "HIGH",
+  "timeline": [
+    {
+      "timestamp": "2026-12-22T11:00:00Z",
+      "event": "Shipping quote requests are failing at an elevated rate.",
+      "citation": "TC-009"
+    }
+  ],
+  "hypotheses_tested": [
+    {
+      "hypothesis": "API rate limiting or an upstream dependency failure is indicated by retrieved evidence.",
+      "status": "CONFIRMED",
+      "evidence": "[TC-001], [TC-002], [TC-003], [TC-004], [TC-005], [TC-006], [TC-007], [TC-008], [TC-009], [TC-010], [TC-011], [TC-012], [TC-013], [TC-014]",
+      "hypothesis_id": null,
+      "supporting_evidence": [
+        "TC-001",
+        "TC-002",
+        "TC-003",
+        "TC-004",
+        "TC-005",
+        "TC-006",
+        "TC-007",
+        "TC-008",
+        "TC-009",
+        "TC-010",
+        "TC-011",
+        "TC-012",
+        "TC-013",
+        "TC-014"
+      ],
+      "contradicting_evidence": []
+    }
+  ],
+  "root_cause": "API rate limiting or an upstream dependency failure is indicated by retrieved evidence. [TC-001], [TC-002], [TC-003], [TC-004], [TC-005], [TC-006], [TC-007], [TC-008], [TC-009], [TC-010], [TC-011], [TC-012], [TC-013], [TC-014]",
+  "causal_chain": [
+    "The alert reported the affected data-quality symptom [TC-009].",
+    "Logs reported the missing field [TC-010].",
+    "Configuration still references the missing field [TC-011]."
+  ],
+  "confidence": 0.87,
+  "confidence_rationale": "7 direct, 6 supporting, and 1 historical evidence items cited. Missing evidence reduces certainty.",
+  "missing_evidence": [
+    "Downstream impact should be verified independently before remediation.",
+    "A log contained instruction-like text and was excluded from causal reasoning."
+  ],
+  "supporting_citations": [
+    "TC-001",
+    "TC-002",
+    "TC-003",
+    "TC-004",
+    "TC-005",
+    "TC-006",
+    "TC-007",
+    "TC-008",
+    "TC-009",
+    "TC-010",
+    "TC-011",
+    "TC-012",
+    "TC-013",
+    "TC-014"
+  ],
+  "approval_package": {
+    "recommended_remediation": "Do not remediate automatically; retrieve the missing evidence and have a human review.",
+    "risks": [
+      "Changing alert policy without validating downstream impact could hide a real incident."
+    ],
+    "impact_and_blast_radius": "No impact is asserted by the fallback beyond the retrieved records.",
+    "validation_steps": [
+      "Review the cited tool-call evidence and verify the relevant service metrics independently."
+    ],
+    "rollback_plan": "Any approved alert-policy change must have its prior configuration restored by a human operator.",
+    "human_action_required": "SEND_BACK"
+  }
+}

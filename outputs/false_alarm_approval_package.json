@@ -7,32 +7,48 @@
     {
       "timestamp": "2026-12-21T02:05:00Z",
       "event": "CPU utilization exceeded 85% for 6 minutes on analytics_warehouse_loader.",
-      "citation": "TC-006"
+      "citation": "TC-005"
     }
   ],
   "hypotheses_tested": [
     {
-      "hypothesis": "The alert coincided with expected scheduled work that completed cleanly and returned the measured signal toward baseline [TC-007], [TC-008].",
+      "hypothesis": "The alert coincided with expected scheduled work that completed cleanly and returned the measured signal toward baseline",
       "status": "CONFIRMED",
-      "evidence": "[TC-006], [TC-007], [TC-008], [TC-011]"
+      "evidence": "[TC-001], [TC-005], [TC-002], [TC-003], [TC-006], [TC-007], [TC-004], [TC-010]",
+      "hypothesis_id": null,
+      "supporting_evidence": [
+        "TC-001",
+        "TC-005",
+        "TC-002",
+        "TC-003",
+        "TC-006",
+        "TC-007",
+        "TC-004",
+        "TC-010"
+      ],
+      "contradicting_evidence": []
     }
   ],
-  "root_cause": "The alert coincided with expected scheduled work that completed cleanly and returned the measured signal toward baseline [TC-007], [TC-008].",
+  "root_cause": "The alert coincided with expected scheduled work that completed cleanly and returned the measured signal toward baseline [TC-001], [TC-005], [TC-002], [TC-003], [TC-006], [TC-007], [TC-004], [TC-010]",
   "causal_chain": [
-    "The abnormal signal was retrieved [TC-006].",
-    "Logs show work starting and completing without the reported failure condition [TC-007].",
-    "Configuration contains scheduling or maintenance evidence [TC-008]."
+    "The abnormal signal was retrieved [TC-005].",
+    "Logs show work starting and completing without the reported failure condition [TC-006].",
+    "Configuration contains scheduling or maintenance evidence [TC-007]."
   ],
-  "confidence": 0.76,
-  "confidence_rationale": "2 direct, 1 supporting, and 1 historical evidence items cited. Missing evidence reduces certainty.",
+  "confidence": 0.78,
+  "confidence_rationale": "5 direct, 1 supporting, and 2 historical evidence items cited. Missing evidence reduces certainty.",
   "missing_evidence": [
     "No independent downstream SLA metric was retrieved."
   ],
   "supporting_citations": [
+    "TC-001",
+    "TC-005",
+    "TC-002",
+    "TC-003",
     "TC-006",
     "TC-007",
-    "TC-008",
-    "TC-011"
+    "TC-004",
+    "TC-010"
   ],
   "approval_package": {
     "recommended_remediation": "No automatic change. Have a human review alert suppression policy and validate downstream impact before any change.",

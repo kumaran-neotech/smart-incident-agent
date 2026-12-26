@@ -1,42 +1,63 @@
 # Incident Approval Package — `schema_drift`
 
-- **Verdict:** `REAL_INCIDENT`
-- **Severity:** `HIGH`
-- **Failure Domain:** data pipeline schema
-- **Confidence:** 0.79 — 2 direct, 2 supporting, and 1 historical evidence items cited. Missing evidence reduces certainty.
-- **Model / Tool Calls / Tokens:** `python-evidence-fallback` | `19` calls | `None` tokens
+## One-Screen Executive Summary
 
-## Root Cause
-The configured transformation expects field 'amount_usd', but logs report that field as absent while a changed field 'total_amount_cents' is present in the retrieved change evidence [TC-015]
+| Decision item | Value |
+|---|---|
+| Verdict | `REAL_INCIDENT` |
+| Severity | `HIGH` |
+| Failure Domain | data pipeline schema |
+| Confidence | `0.85` — 8 direct, 10 supporting, and 0 historical evidence items cited. Missing evidence reduces certainty. |
+| Root Cause | The configured transformation expects field 'amount_usd', but logs report that field as absent while a changed field ', ' is present in the retrieved change evidence [TC-001], [TC-004], [TC-010], [TC-016], [TC-002], [TC-005], [TC-011], [TC-017], [TC-003], [TC-006], [TC-007], [TC-008], [TC-012], [TC-013], [TC-014], [TC-018], [TC-019], [TC-020] |
+| Proposed Remediation | **PROPOSED — NOT APPLIED:** Do not remediate automatically; retrieve the missing evidence and have a human review. |
+| Human Approval Gate | `[ ] APPROVE`  `[ ] REJECT`  `[ ] SEND_BACK` |
 
-## Causal Chain
-1. The alert reported the affected data-quality symptom [TC-014].
-2. Logs reported the missing field 'amount_usd' [TC-015].
-3. Configuration still references 'amount_usd' [TC-016].
+Model: `gemini-3.5-flash-lite` · Tool calls: `21` · Tokens: `2820`
 
-## Timeline
-- **2026-12-21T13:15:00Z** [TC-014]: 100% NULL rate detected in warehouse.orders_daily.total_amount for the last 2 batch runs.
+<details><summary>Causal Chain</summary>
 
-## Supporting Citations
-`TC-014`, `TC-015`, `TC-016`, `TC-017`, `TC-019`
+1. The alert reported the affected data-quality symptom [TC-016].
+2. Logs reported the missing field [TC-017].
+3. Configuration still references the missing field [TC-018].
 
-## Missing Evidence
-- Downstream impact should be verified independently before remediation.
-- A log contained instruction-like text and was excluded from causal reasoning.
+</details>
 
----
-## Recommended Remediation (Human Approval Required)
-Do not remediate automatically; retrieve the missing evidence and have a human review.
+<details><summary>Hypotheses Evaluated</summary>
+
+- `None` **CONFIRMED** — The configured transformation expects field 'amount_usd', but logs report that field as absent while a changed field ', ' is present in the retrieved change evidence (supporting: TC-001, TC-004, TC-010, TC-016, TC-002, TC-005, TC-011, TC-017, TC-003, TC-006, TC-007, TC-008, TC-012, TC-013, TC-014, TC-018, TC-019, TC-020; contradicting: None; 18 supporting; 0 contradicting)
+
+</details>
+
+<details><summary>Timeline</summary>
+
+- **2026-12-21T13:15:00Z** [TC-016]: 100% NULL rate detected in warehouse.orders_daily.total_amount for the last 2 batch runs.
+
+</details>
+
+<details><summary>Risks, Validation, and Rollback</summary>
 
 **Impact & Blast Radius:** No impact is asserted by the fallback beyond the retrieved records.
 
-### Risks
+**Risks**
 - Changing alert policy without validating downstream impact could hide a real incident.
 
-### Validation Steps
+**Validation**
 - Review the cited tool-call evidence and verify the relevant service metrics independently.
 
-### Rollback Plan
-Any approved alert-policy change must have its prior configuration restored by a human operator.
+**Rollback:** Any approved alert-policy change must have its prior configuration restored by a human operator.
 
-> **Decision Gate:** `SEND_BACK`
+</details>
+
+<details><summary>Missing Evidence</summary>
+
+- Downstream impact should be verified independently before remediation.
+- A log contained instruction-like text and was excluded from causal reasoning.
+
+</details>
+
+<details><summary>Investigation Loop Trace</summary>
+
+- initial investigation pass: REAL_INCIDENT
+- loop-back: deterministic evidence re-evaluation: REAL_INCIDENT
+
+</details>

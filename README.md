@@ -260,11 +260,16 @@ Never commit your API key or other secrets.
 python run.py --scenario schema_drift
 ```
 
-Run the false-alarm scenario:
+Run all four included scenarios:
 
 ```bash
+python run.py --scenario schema_drift
 python run.py --scenario false_alarm
+python run.py --scenario auth_permission_failure
+python run.py --scenario api_rate_limit_injection
 ```
+
+Gemini uses `gemini-2.5-flash` first, `gemini-3.5-flash-lite` as fallback, and `temperature=0.0`. Without a usable API key, the deterministic Python playbook fallback runs automatically.
 
 **5. Run tests**
 
@@ -282,6 +287,7 @@ Depending on the implemented report writer, these may include:
 - Human-reviewable approval packages.
 - Investigation traces.
 - Evidence references and tool-call records.
+- One-screen Markdown approval packages with collapsible evidence details and a human approval gate.
 
 Inspect the generated files to understand how the agent reached its conclusion.
 

@@ -2,7 +2,7 @@
 
 ## Current Status
 
-Milestone 1 completed and synchronized with GitHub.
+Tasks 1-6 completed locally; changes remain uncommitted for review.
 
 ## Completed Milestone 1
 
@@ -31,6 +31,7 @@ Milestone 1 completed and synchronized with GitHub.
 - Confidence is an evidence-weighted heuristic, not a calibrated probability.
 - Live Gemini service is not validated by mocked tests.
 - Approval states are not persisted through an approval backend.
+- Markdown approval output is a human-review document; the checkboxes are not an approval backend.
 
 ## Git Status
 
@@ -42,17 +43,13 @@ Milestone 1 completed and synchronized with GitHub.
 - PROJECT_STATE.md committed.
 - Local and remote synchronized at last verification.
 - Preserved backup stash: stash@{0}
-- No Milestone 2 implementation started.
+- Level 2 approval package, reusable playbooks, hypothesis evaluation, and loop-back traces are implemented.
 
 ## Next Actions
 
-1. Inspect the existing architecture.
-2. Identify Milestone 2 requirements.
-3. Design investigation intelligence improvements.
-4. Implement one feature at a time.
-5. Add automated tests.
-6. Run regression tests.
-7. Update project documentation and project state.
+1. Install declared dependencies and run the complete test suite.
+2. Review generated one-screen packages for all four scenarios.
+3. Add further failure classes without changing the human approval boundary.
 
 ## Development Rules
 

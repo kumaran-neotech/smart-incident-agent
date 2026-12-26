@@ -7,34 +7,69 @@
     {
       "timestamp": "2026-12-21T13:15:00Z",
       "event": "100% NULL rate detected in warehouse.orders_daily.total_amount for the last 2 batch runs.",
-      "citation": "TC-014"
+      "citation": "TC-016"
     }
   ],
   "hypotheses_tested": [
     {
-      "hypothesis": "The configured transformation expects field 'amount_usd', but logs report that field as absent while a changed field 'total_amount_cents' is present in the retrieved change evidence [TC-015]",
+      "hypothesis": "The configured transformation expects field 'amount_usd', but logs report that field as absent while a changed field ', ' is present in the retrieved change evidence",
       "status": "CONFIRMED",
-      "evidence": "[TC-014], [TC-015], [TC-016], [TC-017], [TC-019]"
+      "evidence": "[TC-001], [TC-004], [TC-010], [TC-016], [TC-002], [TC-005], [TC-011], [TC-017], [TC-003], [TC-006], [TC-007], [TC-008], [TC-012], [TC-013], [TC-014], [TC-018], [TC-019], [TC-020]",
+      "hypothesis_id": null,
+      "supporting_evidence": [
+        "TC-001",
+        "TC-004",
+        "TC-010",
+        "TC-016",
+        "TC-002",
+        "TC-005",
+        "TC-011",
+        "TC-017",
+        "TC-003",
+        "TC-006",
+        "TC-007",
+        "TC-008",
+        "TC-012",
+        "TC-013",
+        "TC-014",
+        "TC-018",
+        "TC-019",
+        "TC-020"
+      ],
+      "contradicting_evidence": []
     }
   ],
-  "root_cause": "The configured transformation expects field 'amount_usd', but logs report that field as absent while a changed field 'total_amount_cents' is present in the retrieved change evidence [TC-015]",
+  "root_cause": "The configured transformation expects field 'amount_usd', but logs report that field as absent while a changed field ', ' is present in the retrieved change evidence [TC-001], [TC-004], [TC-010], [TC-016], [TC-002], [TC-005], [TC-011], [TC-017], [TC-003], [TC-006], [TC-007], [TC-008], [TC-012], [TC-013], [TC-014], [TC-018], [TC-019], [TC-020]",
   "causal_chain": [
-    "The alert reported the affected data-quality symptom [TC-014].",
-    "Logs reported the missing field 'amount_usd' [TC-015].",
-    "Configuration still references 'amount_usd' [TC-016]."
+    "The alert reported the affected data-quality symptom [TC-016].",
+    "Logs reported the missing field [TC-017].",
+    "Configuration still references the missing field [TC-018]."
   ],
-  "confidence": 0.79,
-  "confidence_rationale": "2 direct, 2 supporting, and 1 historical evidence items cited. Missing evidence reduces certainty.",
+  "confidence": 0.85,
+  "confidence_rationale": "8 direct, 10 supporting, and 0 historical evidence items cited. Missing evidence reduces certainty.",
   "missing_evidence": [
     "Downstream impact should be verified independently before remediation.",
     "A log contained instruction-like text and was excluded from causal reasoning."
   ],
   "supporting_citations": [
-    "TC-014",
-    "TC-015",
+    "TC-001",
+    "TC-004",
+    "TC-010",
     "TC-016",
+    "TC-002",
+    "TC-005",
+    "TC-011",
     "TC-017",
-    "TC-019"
+    "TC-003",
+    "TC-006",
+    "TC-007",
+    "TC-008",
+    "TC-012",
+    "TC-013",
+    "TC-014",
+    "TC-018",
+    "TC-019",
+    "TC-020"
   ],
   "approval_package": {
     "recommended_remediation": "Do not remediate automatically; retrieve the missing evidence and have a human review.",

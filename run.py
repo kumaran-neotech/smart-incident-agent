@@ -10,50 +10,34 @@ OUTPUTS_DIR = Path("outputs")
 
 def render_markdown_report(scenario: str, pkg: dict, trace: dict) -> str:
     ap = pkg.get("approval_package", {})
+    hypotheses = trace.get("hypotheses_trace", [])
+    loops = trace.get("investigation_loops", [])
     lines = [
-        f"# Incident Approval Package — `{scenario}`",
-        "",
-        f"- **Verdict:** `{pkg.get('verdict', 'UNKNOWN')}`",
-        f"- **Severity:** `{pkg.get('severity', 'UNKNOWN')}`",
-        f"- **Failure Domain:** {pkg.get('failure_domain', 'N/A')}",
-        f"- **Confidence:** {pkg.get('confidence', 'N/A')} — {pkg.get('confidence_rationale', '')}",
-        f"- **Model / Tool Calls / Tokens:** `{trace['model']}` | `{trace['total_tool_calls']}` calls | `{trace['token_usage'].get('total_tokens')}` tokens",
-        "",
-        "## Root Cause",
-        pkg.get("root_cause", "N/A"),
-        "",
-        "## Causal Chain",
-        *[f"{i+1}. {step}" for i, step in enumerate(pkg.get("causal_chain", []))],
-        "",
-        "## Timeline",
-        *[
-            f"- **{t.get('timestamp', '')}** [{t.get('citation', '')}]: {t.get('event', '')}"
-            for t in pkg.get("timeline", [])
-        ],
-        "",
-        "## Supporting Citations",
-        ", ".join(f"`{c}`" for c in pkg.get("supporting_citations", [])) or "None",
-        "",
-        "## Missing Evidence",
-        *[f"- {m}" for m in pkg.get("missing_evidence", [])],
-        "",
-        "---",
-        "## Recommended Remediation (Human Approval Required)",
-        ap.get("recommended_remediation", "N/A"),
-        "",
-        f"**Impact & Blast Radius:** {ap.get('impact_and_blast_radius', 'N/A')}",
-        "",
-        "### Risks",
-        *[f"- {r}" for r in ap.get("risks", [])],
-        "",
-        "### Validation Steps",
-        *[f"- {v}" for v in ap.get("validation_steps", [])],
-        "",
-        "### Rollback Plan",
-        ap.get("rollback_plan", "N/A"),
-        "",
-        f"> **Decision Gate:** `{ap.get('human_action_required', 'APPROVE | REJECT | SEND_BACK')}`",
-        "",
+        f"# Incident Approval Package — `{scenario}`", "",
+        "## One-Screen Executive Summary", "",
+        "| Decision item | Value |", "|---|---|",
+        f"| Verdict | `{pkg.get('verdict', 'UNKNOWN')}` |",
+        f"| Severity | `{pkg.get('severity', 'UNKNOWN')}` |",
+        f"| Failure Domain | {pkg.get('failure_domain', 'N/A')} |",
+        f"| Confidence | `{pkg.get('confidence', 'N/A')}` — {pkg.get('confidence_rationale', '')} |",
+        f"| Root Cause | {pkg.get('root_cause', 'N/A')} |",
+        f"| Proposed Remediation | **PROPOSED — NOT APPLIED:** {ap.get('recommended_remediation', 'N/A')} |",
+        "| Human Approval Gate | `[ ] APPROVE`  `[ ] REJECT`  `[ ] SEND_BACK` |", "",
+        f"Model: `{trace['model']}` · Tool calls: `{trace['total_tool_calls']}` · Tokens: `{trace['token_usage'].get('total_tokens')}`", "",
+        "<details><summary>Causal Chain</summary>", "",
+        *[f"{i + 1}. {step}" for i, step in enumerate(pkg.get("causal_chain", []))], "", "</details>", "",
+        "<details><summary>Hypotheses Evaluated</summary>", "",
+        *[f"- `{h.get('hypothesis_id')}` **{h.get('status')}** — {h.get('hypothesis')} (supporting: {', '.join(h.get('supporting_evidence', [])) or 'None'}; contradicting: {', '.join(h.get('contradicting_evidence', [])) or 'None'}; {h.get('evidence_summary', '')})" for h in hypotheses], "", "</details>", "",
+        "<details><summary>Timeline</summary>", "",
+        *[f"- **{t.get('timestamp', '')}** [{t.get('citation', '')}]: {t.get('event', '')}" for t in pkg.get("timeline", [])], "", "</details>", "",
+        "<details><summary>Risks, Validation, and Rollback</summary>", "",
+        f"**Impact & Blast Radius:** {ap.get('impact_and_blast_radius', 'N/A')}", "", "**Risks**",
+        *[f"- {r}" for r in ap.get("risks", [])], "", "**Validation**",
+        *[f"- {v}" for v in ap.get("validation_steps", [])], "", f"**Rollback:** {ap.get('rollback_plan', 'N/A')}", "", "</details>", "",
+        "<details><summary>Missing Evidence</summary>", "",
+        *([f"- {m}" for m in pkg.get("missing_evidence", [])] or ["- None"]), "", "</details>", "",
+        "<details><summary>Investigation Loop Trace</summary>", "",
+        *[f"- {loop.get('step', 'loop')}: {loop.get('outcome', '')}" for loop in loops], "", "</details>", "",
     ]
     return "\n".join(lines)
 
@@ -63,20 +47,15 @@ def main():
     parser = argparse.ArgumentParser(description="Run the read-only Incident Intelligence Agent.")
     parser.add_argument("--scenario", default="schema_drift", help="Scenario filename without .json")
     args = parser.parse_args()
-
     OUTPUTS_DIR.mkdir(exist_ok=True)
     print(f"[*] Starting read-only investigation for scenario: {args.scenario}")
-
     package, trace = run_investigation(args.scenario)
-
     pkg_json_path = OUTPUTS_DIR / f"{args.scenario}_approval_package.json"
     pkg_md_path = OUTPUTS_DIR / f"{args.scenario}_approval_package.md"
     trace_path = OUTPUTS_DIR / f"{args.scenario}_trace.json"
-
     pkg_json_path.write_text(json.dumps(package, indent=2), encoding="utf-8")
     pkg_md_path.write_text(render_markdown_report(args.scenario, package, trace), encoding="utf-8")
     trace_path.write_text(json.dumps(trace, indent=2), encoding="utf-8")
-
     print(f"[+] Verdict: {package.get('verdict')} | Severity: {package.get('severity')} | Confidence: {package.get('confidence')}")
     print(f"[+] Tool calls: {trace['total_tool_calls']} | Total tokens: {trace['token_usage'].get('total_tokens')}")
     print(f"[+] Saved:\n    - {pkg_json_path}\n    - {pkg_md_path}\n    - {trace_path}")
