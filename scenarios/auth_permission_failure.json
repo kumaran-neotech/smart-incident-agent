@@ -1,0 +1,19 @@
+{
+  "scenario_id": "auth_permission_failure",
+  "alert": {
+    "signal_id": "SIG-2026-0301",
+    "service": "orders_exporter",
+    "metric": "export_success_rate",
+    "observed_value": 0.0,
+    "threshold": 0.99,
+    "timestamp": "2026-12-22T10:00:00Z",
+    "description": "Orders export failed after access to the warehouse API was denied."
+  },
+  "logs": [
+    {"ts": "2026-12-22T09:59:58Z", "service": "orders_exporter", "level": "ERROR", "message": "Warehouse API returned 403 permission denied for export service account."}
+  ],
+  "configs": {"orders_exporter": {"warehouse_role": "orders-read", "endpoint": "warehouse-api"}},
+  "git_commits": [{"repo": "platform-iam", "commit": "b7c31d2", "author": "platform@example.com", "timestamp": "2026-12-22T09:55:00Z", "message": "restrict exporter IAM role during access review", "diff": "- orders-read-write\n+ orders-read"}],
+  "lineage": {"orders_exporter": {"upstream": ["orders_warehouse"], "downstream": ["finance_reports"]}},
+  "past_incidents": []
+}

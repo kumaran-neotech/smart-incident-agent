@@ -21,6 +21,38 @@ FALLBACK_MODELS = [
 ]
 
 
+def _hypotheses_trace(package: Dict[str, Any]) -> list[Dict[str, Any]]:
+    trace = []
+    for hypothesis in package.get("hypotheses_tested", []):
+        supporting = hypothesis.get("supporting_evidence", [])
+        contradicting = hypothesis.get("contradicting_evidence", [])
+        trace.append({
+            "hypothesis_id": hypothesis.get("hypothesis_id"),
+            "hypothesis": hypothesis.get("hypothesis", ""),
+            "status": hypothesis.get("status"),
+            "supporting_evidence": supporting,
+            "contradicting_evidence": contradicting,
+            "evidence_summary": f"{len(supporting)} supporting; {len(contradicting)} contradicting",
+        })
+    return trace
+
+
+def _trace_payload(scenario: str, model: str, platform: ReadOnlyPlatformTools,
+                   package: Dict[str, Any], token_usage: Dict[str, Any] | None = None,
+                   loops: list[Dict[str, Any]] | None = None) -> Dict[str, Any]:
+    return {
+        "scenario": scenario,
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "model": model,
+        "temperature": 0.0,
+        "total_tool_calls": platform.call_count,
+        "token_usage": token_usage or {"prompt_tokens": None, "candidates_tokens": None, "total_tokens": None},
+        "tool_trace": platform.trace,
+        "investigation_loops": loops or [{"step": "initial investigation pass", "outcome": package.get("verdict")}],
+        "hypotheses_trace": _hypotheses_trace(package),
+    }
+
+
 def _fallback_package(platform: ReadOnlyPlatformTools) -> Dict[str, Any]:
     """Build a conservative result from masked, normalized tool evidence."""
     platform.get_alert_context()
@@ -121,30 +153,14 @@ def run_investigation(scenario_name: str) -> Tuple[Dict[str, Any], Dict[str, Any
     if not api_key:
         print("[!] GEMINI_API_KEY is not configured; using evidence-based local fallback.")
         package = _fallback_package(platform)
-        return package, {
-            "scenario": scenario_name,
-            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-            "model": "python-evidence-fallback",
-            "temperature": 0.0,
-            "total_tool_calls": platform.call_count,
-            "token_usage": {"prompt_tokens": None, "candidates_tokens": None, "total_tokens": None},
-            "tool_trace": platform.trace,
-        }
+        return package, _trace_payload(scenario_name, "python-evidence-fallback", platform, package)
 
     try:
         client = genai.Client(api_key=api_key)
     except Exception as exc:
         print(f"[!] Gemini client initialization failed ({type(exc).__name__}); using local fallback.")
         package = _fallback_package(platform)
-        return package, {
-            "scenario": scenario_name,
-            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-            "model": "python-evidence-fallback",
-            "temperature": 0.0,
-            "total_tool_calls": platform.call_count,
-            "token_usage": {"prompt_tokens": None, "candidates_tokens": None, "total_tokens": None},
-            "tool_trace": platform.trace,
-        }
+        return package, _trace_payload(scenario_name, "python-evidence-fallback", platform, package)
 
     # Strictly read-only tool allowlist exposed to the model
     readonly_functions = [
@@ -192,15 +208,11 @@ def run_investigation(scenario_name: str) -> Tuple[Dict[str, Any], Dict[str, Any
     if response is None:
         print("[!] Gemini unavailable; using evidence-based local fallback.")
         package = _fallback_package(platform)
-        trace_and_usage = {
-            "scenario": scenario_name,
-            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-            "model": "python-evidence-fallback",
-            "temperature": 0.0,
-            "total_tool_calls": platform.call_count,
-            "token_usage": {"prompt_tokens": None, "candidates_tokens": None, "total_tokens": None},
-            "tool_trace": platform.trace,
-        }
+        trace_and_usage = _trace_payload(
+            scenario_name, "python-evidence-fallback", platform, package,
+            loops=[{"step": "initial investigation pass", "outcome": "provider unavailable"},
+                   {"step": "loop-back: deterministic evidence re-evaluation", "outcome": package.get("verdict")}],
+        )
         return package, trace_and_usage
 
     raw_text = response.text or "{}"
@@ -243,6 +255,10 @@ def run_investigation(scenario_name: str) -> Tuple[Dict[str, Any], Dict[str, Any
         },
         "tool_trace": platform.trace,
         "validation": validation,
+        "investigation_loops": ([{"step": "initial investigation pass", "outcome": package.get("verdict")}]
+                                + ([{"step": "loop-back: deterministic evidence re-evaluation", "outcome": package.get("verdict")}]
+                                   if not validation["citation_valid"] or validation["contradictions"] else [])),
+        "hypotheses_trace": _hypotheses_trace(package),
     }
 
     return package, trace_and_usage
