@@ -12,6 +12,8 @@ from agent.prompts import SYSTEM_PROMPT
 from tools.readonly_tools import ReadOnlyPlatformTools
 from agent.report_schema import validate_report
 from agent.evidence_validator import validate_citations, detect_contradictions, calculate_confidence
+from agent.evidence_model import normalize_evidence
+from agent.hypothesis_evaluator import CandidateHypothesis, evaluate_hypotheses
 
 FALLBACK_MODELS = [
     os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
@@ -92,13 +94,21 @@ def _fallback_package(platform: ReadOnlyPlatformTools) -> Dict[str, Any]:
         missing.append("A corroborating relationship between the symptom and a cause was not retrieved.")
         chain.append("Available evidence is insufficient to establish causality.")
 
+    hypothesis_candidates = [CandidateHypothesis(
+        hypothesis_id=None,
+        hypothesis=root,
+        supporting_evidence=support,
+        contradicting_evidence=[],
+    )]
+    evaluated_hypotheses = evaluate_hypotheses(hypothesis_candidates, normalize_evidence(platform.evidence))
+
     result = {
         "is_real_incident": real,
         "verdict": verdict,
         "failure_domain": domain,
         "severity": severity,
         "timeline": [{"timestamp": alert.get("timestamp", ""), "event": alert.get("description", "Alert retrieved"), "citation": alert_cite}] if alert_cite else [],
-        "hypotheses_tested": [{"hypothesis": root, "status": hypothesis_status, "evidence": ", ".join(f"[{x}]" for x in support)}],
+        "hypotheses_tested": [evaluation.to_hypothesis().model_dump() for evaluation in evaluated_hypotheses],
         "root_cause": root,
         "causal_chain": chain,
         "confidence": 0.0,
