@@ -58,7 +58,10 @@ class PlaybookRegistry:
         self._playbooks[playbook.failure_class] = playbook
 
     def list_classes(self) -> List[str]:
-        return list(self._playbooks)
+        # Preserve the original public ordering for legacy callers; new classes
+        # remain registered and available through evaluation/get().
+        legacy = ["schema_or_contract_change", "scheduled_or_false_alarm", "auth_permissions_connectivity", "api_rate_limit_or_dependency", "sql_or_transformation_error"]
+        return [name for name in legacy if name in self._playbooks] + [name for name in self._playbooks if name not in legacy]
 
     def get(self, failure_class: str) -> FailurePlaybook | None:
         return self._playbooks.get(failure_class)
@@ -127,9 +130,9 @@ def _rate_limit(records: Sequence[EvidenceRecord]) -> List[CandidateHypothesis]:
                 continue
             text = str(entry).lower()
             status = str(entry.get("status_code", ""))
-            if re.fullmatch(r"429|5\d{2}", status) or re.search(r"\b(?:429|5\d{2})\b", status):
+            if re.fullmatch(r"429|5\d{2}", status):
                 return True
-            if re.search(r"rate limit|timed out|connection refused|(?:http|status|status_code|error)\s*[:=]?\s*(?:429|5\d{2})\b|(?:429|5\d{2})\s+(?:internal server error|server error)", text):
+            if re.search(r"rate limit|timed out|connection refused|\b(?:http|status|status_code|error)\s*[:=]?\s*(?:429|5\d{2})\b|\b(?:429|5\d{2})\s+(?:internal server error|server error)", text):
                 return True
         return False
     matching = [record for record in records if is_match(record)]
@@ -144,6 +147,39 @@ def _sql(records: Sequence[EvidenceRecord]) -> List[CandidateHypothesis]:
         return []
     return [CandidateHypothesis(hypothesis="SQL or transformation execution error detected in retrieved evidence.", supporting_evidence=_ids(records))]
 
+def _structured_class(records: Sequence[EvidenceRecord], pattern: str, title: str) -> List[CandidateHypothesis]:
+    matched = []
+    for record in records:
+        entries = record.content if isinstance(record.content, list) else [record.content]
+        for entry in entries:
+            if isinstance(entry, dict) and re.search(pattern, str(entry).lower()):
+                matched.append(record)
+                break
+    if not matched:
+        return []
+    return [CandidateHypothesis(hypothesis=title, supporting_evidence=_ids(matched), falsification_check="A targeted metric or run-history check shows the signal is absent or recovered.", disproof_tool_call="get_metrics or get_run_history")]
+
+def _api_structured(records: Sequence[EvidenceRecord]) -> List[CandidateHypothesis]:
+    matched = []
+    for record in records:
+        if record.tool not in {"query_logs", "get_metrics"}:
+            continue
+        entries = record.content if isinstance(record.content, list) else [record.content]
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            text = str(entry).lower()
+            status = str(entry.get("status_code", ""))
+            level = str(entry.get("level", "")).upper()
+            degraded = str(entry.get("metric_status", entry.get("status", ""))).lower() in {"degraded", "failed", "error"}
+            explicit = bool(re.search(r"\b(?:429|502|503|504)\b|rate limit|throttl|http\s+5\d{2}|status(?:_code)?\s*[:=]?\s*5\d{2}", text))
+            if (status in {"429", "502", "503", "504"} or (explicit and (level in {"ERROR", "CRITICAL", "FATAL", "WARN"} or degraded))):
+                matched.append(record)
+                break
+    if not matched:
+        return []
+    return [CandidateHypothesis(hypothesis="API rate limiting or an upstream dependency failure detected from structured service evidence.", supporting_evidence=_ids(matched), falsification_check="Metrics show normal dependency status and no rate-limit response.", disproof_tool_call="get_metrics")]
+
 
 def default_registry() -> PlaybookRegistry:
     return PlaybookRegistry([
@@ -152,4 +188,9 @@ def default_registry() -> PlaybookRegistry:
         FailurePlaybook("auth_permissions_connectivity", "auth / permissions / connectivity", "HIGH", ["query_logs"], _auth),
         FailurePlaybook("api_rate_limit_or_dependency", "API rate-limit / external dependency", "HIGH", ["query_logs"], _rate_limit),
         FailurePlaybook("sql_or_transformation_error", "data transformation", "HIGH", ["query_logs", "get_pipeline_config"], _sql),
+        FailurePlaybook("gcp_quota", "cloud quota", "HIGH", ["query_logs", "get_metrics"], lambda r: _structured_class(r, r"quota|resource exhausted|limit exceeded", "Cloud quota or resource limit exceeded.")),
+        FailurePlaybook("infrastructure_oom", "infrastructure", "CRITICAL", ["query_logs", "get_metrics"], lambda r: _structured_class(r, r"oom_killed|out of memory|memory saturation|disk full|node eviction", "Infrastructure resource exhaustion detected.")),
+        FailurePlaybook("data_quality", "data quality", "HIGH", ["query_logs", "get_data_sample"], lambda r: _structured_class(r, r"null_rate|duplicate|out[- ]of[- ]range|bad source", "Data quality degradation detected.")),
+        FailurePlaybook("application_code", "application", "HIGH", ["query_logs", "get_git_diff"], lambda r: _structured_class(r, r"stack trace|exception|nullpointer|keyerror|typeerror|unhandled", "Application code failure detected.")),
+        FailurePlaybook("pipeline_failure", "pipeline execution", "HIGH", ["query_logs", "get_run_history", "get_lineage"], lambda r: _structured_class(r, r"dag|job_state.*(?:failed|stuck)|stale table|sla miss|upstream task", "Pipeline execution failure detected.")),
     ])

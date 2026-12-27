@@ -113,6 +113,9 @@ def _fallback_package(platform: ReadOnlyPlatformTools) -> Dict[str, Any]:
             missing = ["Downstream impact should be verified independently before remediation."]
     else:
         support = selected.supporting_evidence
+        lineage = evidence.get("get_lineage", {}).get("data", {})
+        chain.extend([f"No registered failure class was confirmed; upstream/downstream lineage was checked: {json.dumps(lineage)} [{citations.get('get_lineage', '')}].", "Timing correlation should be checked between the alert, recent commits, and recent job runs."])
+        missing.extend(["Metrics and run history were not sufficient to confirm a failure class.", "Next checks: query get_metrics(), get_run_history(), and read the relevant upstream repo file."])
 
     if hostile:
         missing.append("A log contained instruction-like text and was excluded from causal reasoning.")
@@ -170,6 +173,11 @@ def _fallback_package(platform: ReadOnlyPlatformTools) -> Dict[str, Any]:
 def run_investigation(scenario_name: str, reviewer_feedback: str | None = None) -> Tuple[Dict[str, Any], Dict[str, Any]]:
     """Runs the read-only agentic investigation and returns (approval_package, trace_and_usage)."""
     platform = ReadOnlyPlatformTools(scenario_name)
+    if reviewer_feedback:
+        platform.get_lineage()
+        platform.query_logs()
+        platform.get_metrics()
+        platform.get_run_history()
 
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
@@ -198,6 +206,10 @@ def run_investigation(scenario_name: str, reviewer_feedback: str | None = None) 
         platform.get_git_diff,
         platform.get_lineage,
         platform.search_past_incidents,
+        platform.get_metrics,
+        platform.get_run_history,
+        platform.get_data_sample,
+        platform.read_repo_file,
     ]
 
     user_prompt = (

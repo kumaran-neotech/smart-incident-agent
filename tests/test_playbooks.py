@@ -16,7 +16,8 @@ def test_registry_registration_and_custom_extension():
 def test_all_required_playbooks_are_registered():
     assert default_registry().list_classes() == [
         "schema_or_contract_change", "scheduled_or_false_alarm", "auth_permissions_connectivity",
-        "api_rate_limit_or_dependency", "sql_or_transformation_error"]
+        "api_rate_limit_or_dependency", "sql_or_transformation_error", "gcp_quota",
+        "infrastructure_oom", "data_quality", "application_code", "pipeline_failure"]
 
 
 def test_failure_class_matching():

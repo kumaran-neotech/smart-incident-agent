@@ -99,3 +99,32 @@ class ReadOnlyPlatformTools:
             kw = keyword.lower()
             incidents = [i for i in incidents if kw in json.dumps(i).lower()]
         return self._record("search_past_incidents", {"keyword": keyword}, incidents)
+
+    def get_metrics(self, service: str | None = None) -> str:
+        metrics = self.data.get("metrics")
+        if metrics is None:
+            return self._record("get_metrics", {"service": service}, {"available": False, "items": []})
+        result = metrics.get(service, metrics) if service and isinstance(metrics, dict) else metrics
+        return self._record("get_metrics", {"service": service}, {"available": True, "items": result if isinstance(result, list) else [result]})
+
+    def get_run_history(self, job: str | None = None) -> str:
+        runs = self.data.get("run_history")
+        if runs is None:
+            return self._record("get_run_history", {"job": job}, {"available": False, "items": []})
+        items = [r for r in runs if not job or str(r.get("job", "")).lower() == job.lower()] if isinstance(runs, list) else []
+        return self._record("get_run_history", {"job": job}, {"available": True, "items": items})
+
+    def get_data_sample(self, dataset: str | None = None) -> str:
+        samples = self.data.get("data_samples")
+        if samples is None:
+            return self._record("get_data_sample", {"dataset": dataset}, {"available": False, "items": []})
+        result = samples.get(dataset, samples) if dataset and isinstance(samples, dict) else samples
+        return self._record("get_data_sample", {"dataset": dataset}, {"available": True, "items": result if isinstance(result, list) else [result]})
+
+    def read_repo_file(self, path: str) -> str:
+        if not path or ".." in Path(path).parts or Path(path).is_absolute():
+            return self._record("read_repo_file", {"path": path}, {"available": False, "items": [], "error": "path traversal blocked"})
+        files = self.data.get("repo_files", {})
+        if path not in files:
+            return self._record("read_repo_file", {"path": path}, {"available": False, "items": []})
+        return self._record("read_repo_file", {"path": path}, {"available": True, "path": path, "content": mask_secrets(str(files[path]))})

@@ -1,6 +1,6 @@
 """Deterministic, evidence-grounded hypothesis evaluation."""
 import re
-from typing import Dict, Iterable, List, Literal, Mapping, Sequence
+from typing import Dict, Iterable, List, Literal, Mapping, Sequence, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -19,6 +19,8 @@ class CandidateHypothesis(BaseModel):
     hypothesis: str = Field(min_length=1)
     supporting_evidence: List[str] = Field(default_factory=list)
     contradicting_evidence: List[str] = Field(default_factory=list)
+    falsification_check: str | None = None
+    disproof_tool_call: str | None = None
 
 
 class HypothesisEvaluation(BaseModel):
@@ -35,6 +37,8 @@ class HypothesisEvaluation(BaseModel):
     rationale: str = Field(min_length=1)
     hypothesis_id: str | None = None
     hypothesis: str = Field(min_length=1)
+    falsification_check: Optional[str] = None
+    disproof_tool_call: Optional[str] = None
 
     def to_hypothesis(self) -> Hypothesis:
         """Convert the evaluation to the backward-compatible report model."""
@@ -47,6 +51,8 @@ class HypothesisEvaluation(BaseModel):
             evidence=evidence or self.rationale,
             supporting_evidence=self.supporting_evidence,
             contradicting_evidence=self.contradicting_evidence,
+            falsification_check=self.falsification_check,
+            disproof_tool_call=self.disproof_tool_call,
         )
 
 
@@ -107,6 +113,8 @@ def evaluate_hypothesis(
         evidence_roles=roles,
         confidence_impact=impact,
         rationale=rationale,
+        falsification_check=candidate.falsification_check,
+        disproof_tool_call=candidate.disproof_tool_call,
     )
 
 

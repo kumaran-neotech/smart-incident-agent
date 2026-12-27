@@ -26,7 +26,7 @@ When you have gathered enough evidence, return ONLY a valid JSON object matching
   "failure_domain": "string",
   "severity": "LOW | MEDIUM | HIGH | CRITICAL",
   "timeline": [{"timestamp": "string", "event": "string", "citation": "TC-xxx"}],
-  "hypotheses_tested": [{"hypothesis": "string", "status": "CONFIRMED | REFUTED | INCONCLUSIVE", "evidence": "string"}],
+  "hypotheses_tested": [{"hypothesis": "string", "status": "CONFIRMED | REFUTED | INCONCLUSIVE", "evidence": "string", "falsification_check": "what evidence would disprove this hypothesis", "disproof_tool_call": "get_metrics() | get_run_history() | read_repo_file(path) | string"}],
   "root_cause": "string containing at least one inline tool-call citation, e.g. \"The failed request was rejected [TC-002]\"",
   "causal_chain": ["step 1", "step 2", "step 3"],
   "confidence": 0.0,

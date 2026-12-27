@@ -66,7 +66,7 @@ def test_security_masking_and_untrusted_wrapper():
 def test_only_readonly_tools_are_exposed():
     platform = ReadOnlyPlatformTools("false_alarm")
     names = {name for name in dir(platform) if callable(getattr(platform, name)) and not name.startswith("_")}
-    assert names == {"get_alert_context", "query_logs", "get_pipeline_config", "get_git_diff", "get_lineage", "search_past_incidents"}
+    assert names == {"get_alert_context", "query_logs", "get_pipeline_config", "get_git_diff", "get_lineage", "search_past_incidents", "get_metrics", "get_run_history", "get_data_sample", "read_repo_file"}
 
 @pytest.mark.parametrize("message", ["0 errors", "zero errors"])
 def test_recovery_phrases_are_not_failures(message):
@@ -93,6 +93,10 @@ class FakePlatform:
     def get_git_diff(self, *args, **kwargs): return "[]"
     def get_lineage(self, *args, **kwargs): return "{}"
     def search_past_incidents(self, *args, **kwargs): return "[]"
+    def get_metrics(self, *args, **kwargs): return '{"available": false, "items": []}'
+    def get_run_history(self, *args, **kwargs): return '{"available": false, "items": []}'
+    def get_data_sample(self, *args, **kwargs): return '{"available": false, "items": []}'
+    def read_repo_file(self, *args, **kwargs): return '{"available": false, "items": []}'
 
 class FakeResponse:
     def __init__(self, payload):

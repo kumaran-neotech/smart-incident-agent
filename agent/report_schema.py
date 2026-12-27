@@ -23,6 +23,8 @@ class Hypothesis(BaseModel):
     hypothesis_id: Optional[str] = Field(default=None, min_length=1)
     supporting_evidence: List[str] = Field(default_factory=list)
     contradicting_evidence: List[str] = Field(default_factory=list)
+    falsification_check: Optional[str] = None
+    disproof_tool_call: Optional[str] = None
 
     @field_validator("supporting_evidence", "contradicting_evidence")
     @classmethod
