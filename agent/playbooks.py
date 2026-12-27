@@ -159,6 +159,25 @@ def _structured_class(records: Sequence[EvidenceRecord], pattern: str, title: st
         return []
     return [CandidateHypothesis(hypothesis=title, supporting_evidence=_ids(matched), falsification_check="A targeted metric or run-history check shows the signal is absent or recovered.", disproof_tool_call="get_metrics or get_run_history")]
 
+def _data_quality(records: Sequence[EvidenceRecord]) -> List[CandidateHypothesis]:
+    matched = []
+    for record in records:
+        if record.tool not in {"query_logs", "get_data_sample"}:
+            continue
+        entries = record.content if isinstance(record.content, list) else [record.content]
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            text = str(entry).lower()
+            structured = any(key in entry for key in {"null_rate", "duplicate_keys", "malformed_rows", "out_of_range"})
+            explicit = bool(re.search(r"null rate|duplicate key|malformed source|bad source row|out[- ]of[- ]range", text))
+            if structured or explicit:
+                matched.append(record)
+                break
+    if not matched:
+        return []
+    return [CandidateHypothesis(hypothesis="Data quality degradation detected.", supporting_evidence=_ids(matched), falsification_check="A data sample shows normal null, duplicate, and validation rates.", disproof_tool_call="get_data_sample")]
+
 def _api_structured(records: Sequence[EvidenceRecord]) -> List[CandidateHypothesis]:
     matched = []
     for record in records:
@@ -190,7 +209,7 @@ def default_registry() -> PlaybookRegistry:
         FailurePlaybook("sql_or_transformation_error", "data transformation", "HIGH", ["query_logs", "get_pipeline_config"], _sql),
         FailurePlaybook("gcp_quota", "cloud quota", "HIGH", ["query_logs", "get_metrics"], lambda r: _structured_class(r, r"quota|resource exhausted|limit exceeded", "Cloud quota or resource limit exceeded.")),
         FailurePlaybook("infrastructure_oom", "infrastructure", "CRITICAL", ["query_logs", "get_metrics"], lambda r: _structured_class(r, r"oom_killed|out of memory|memory saturation|disk full|node eviction", "Infrastructure resource exhaustion detected.")),
-        FailurePlaybook("data_quality", "data quality", "HIGH", ["query_logs", "get_data_sample"], lambda r: _structured_class(r, r"null_rate|duplicate|out[- ]of[- ]range|bad source", "Data quality degradation detected.")),
+        FailurePlaybook("data_quality", "data quality", "HIGH", ["query_logs", "get_data_sample"], _data_quality),
         FailurePlaybook("application_code", "application", "HIGH", ["query_logs", "get_git_diff"], lambda r: _structured_class(r, r"stack trace|exception|nullpointer|keyerror|typeerror|unhandled", "Application code failure detected.")),
         FailurePlaybook("pipeline_failure", "pipeline execution", "HIGH", ["query_logs", "get_run_history", "get_lineage"], lambda r: _structured_class(r, r"dag|job_state.*(?:failed|stuck)|stale table|sla miss|upstream task", "Pipeline execution failure detected.")),
     ])

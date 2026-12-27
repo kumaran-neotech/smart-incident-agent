@@ -36,3 +36,15 @@ def test_generic_notes_include_lineage_and_next_checks():
     records = normalize_evidence([{"tool_call_id": "TC-001", "tool": "query_logs", "data": {"message": "CPU normal"}}])
     candidates = default_registry().evaluate_all(records)
     assert candidates[0].hypothesis_id == "H-GENERIC"
+
+
+def test_schema_drift_does_not_confirm_data_quality():
+    platform = ReadOnlyPlatformTools("schema_drift")
+    platform.get_alert_context()
+    platform.query_logs()
+    platform.get_pipeline_config()
+    platform.get_git_diff()
+    platform.get_lineage()
+    platform.search_past_incidents()
+    records = normalize_evidence(platform.evidence)
+    assert not any(candidate.hypothesis_id == "data_quality" for candidate in default_registry().evaluate_all(records))

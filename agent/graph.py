@@ -56,12 +56,11 @@ def _trace_payload(scenario: str, model: str, platform: ReadOnlyPlatformTools,
 
 def _fallback_package(platform: ReadOnlyPlatformTools) -> Dict[str, Any]:
     """Build a conservative result from masked, normalized tool evidence."""
-    platform.get_alert_context()
-    platform.query_logs()
-    platform.get_pipeline_config()
-    platform.get_git_diff()
-    platform.get_lineage()
-    platform.search_past_incidents()
+    collected = {item.get("tool") for item in platform.evidence}
+    for tool_name in ("get_alert_context", "query_logs", "get_pipeline_config", "get_git_diff", "get_lineage", "search_past_incidents"):
+        if tool_name not in collected:
+            getattr(platform, tool_name)()
+            collected.add(tool_name)
     evidence = {item["tool"]: item for item in platform.evidence}
     citations = {tool: item["tool_call_id"] for tool, item in evidence.items()}
     alert = evidence.get("get_alert_context", {}).get("data", {})
