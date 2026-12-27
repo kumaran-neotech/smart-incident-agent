@@ -205,6 +205,10 @@ def run_investigation(scenario_name: str) -> Tuple[Dict[str, Any], Dict[str, Any
             except errors.ClientError as e:
                 print(f"[!] {model_name} unavailable ({e.code}), trying next fallback...")
                 break
+            except Exception as exc:
+                print(f"[!] {model_name} connection failed ({type(exc).__name__}); using local fallback.")
+                response = None
+                break
         if response is not None:
             break
 
@@ -228,7 +232,7 @@ def run_investigation(scenario_name: str) -> Tuple[Dict[str, Any], Dict[str, Any
         }
 
     validation = {"schema_valid": False, "citation_valid": False, "contradictions": []}
-    rejected = False
+    fallback_used = False
     for correction_attempt in range(2):
         try:
             validate_report(package)
@@ -245,24 +249,26 @@ def run_investigation(scenario_name: str) -> Tuple[Dict[str, Any], Dict[str, Any
             break
         except Exception as exc:
             validation["error"] = f"{type(exc).__name__}: {exc}"
-            rejected = True
             if correction_attempt == 0:
-                response = chat.send_message(f"Validation failed: {validation['error']}. Return corrected JSON only.")
                 try:
+                    response = chat.send_message(f"Validation failed: {validation['error']}. Return corrected JSON only.")
                     package = json.loads(response.text or "{}")
                     continue
                 except json.JSONDecodeError:
                     pass
+                except Exception as retry_exc:
+                    validation["error"] = f"{type(retry_exc).__name__}: {retry_exc}"
             package = _fallback_package(platform)
+            fallback_used = True
             break
 
     usage = response.usage_metadata
     trace_and_usage = {
         "scenario": scenario_name,
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-        "model": "python-evidence-fallback" if rejected else used_model,
-        "attempted_model": used_model if rejected else None,
-        "fallback_used": rejected,
+        "model": "python-evidence-fallback" if fallback_used else used_model,
+        "attempted_model": used_model if fallback_used else None,
+        "fallback_used": fallback_used,
         "temperature": 0.0,
         "total_tool_calls": platform.call_count,
         "token_usage": {

@@ -65,6 +65,9 @@ def main():
     if run_live:
         with st.spinner("Running read-only investigation..."):
             artifacts = run_investigation(scenario)
+            st.session_state.setdefault("live_investigations", {})[scenario] = artifacts
+    elif not use_existing:
+        artifacts = st.session_state.get("live_investigations", {}).get(scenario)
     if artifacts is None:
         st.info("Choose existing artifacts or click 'Run investigation live'.")
         return

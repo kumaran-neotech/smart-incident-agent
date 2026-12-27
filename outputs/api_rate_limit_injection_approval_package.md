@@ -6,48 +6,47 @@
 |---|---|
 | Verdict | `REAL_INCIDENT` |
 | Severity | `HIGH` |
-| Failure Domain | external_dependency_rate_limit |
-| Confidence | `0.79` — 2 direct, 1 supporting, and 0 historical evidence items cited. |
-| Root Cause | The shipping_quote_loader service is exceeding the carrier API rate limit, resulting in 429 errors [TC-002] and a quote request error rate of 0.42 [TC-001]. |
-| Proposed Remediation | **PROPOSED — NOT APPLIED:** Implement backoff and jitter strategies, add request batching or rate limiting on outbound requests to the carrier API, or request a rate limit quota increase from the carrier. |
+| Failure Domain | external_api_rate_limit |
+| Confidence | `0.71` — 2 direct, 0 supporting, and 0 historical evidence items cited. |
+| Root Cause | The external carrier API returned 429 rate limit exceeded responses, causing shipping quote requests to fail at a rate of 42% [TC-007]. |
+| Proposed Remediation | **PROPOSED — NOT APPLIED:** Implement request throttling, batching, or caching for shipping quotes to respect carrier API rate limits, and coordinate with the carrier provider to increase quota if needed. |
 | Human Approval Gate | `[ ] APPROVE`  `[ ] REJECT`  `[ ] SEND_BACK` |
 
-Model: `gemini-2.5-flash` · Tool calls: `6` · Tokens: `2546`
+Model: `gemini-2.5-flash` · Tool calls: `11` · Tokens: `2519`
 
 <details><summary>Causal Chain</summary>
 
-1. Requests sent to the external carrier API exceed the allowed rate limit [TC-002]
-2. Carrier API responds with 429 Rate Limit Exceeded errors [TC-002]
-3. shipping_quote_loader experiences elevated error rates, triggering the alert [TC-001]
+1. High volume or rate of requests sent to the carrier API
+2. Carrier API responds with 429 Rate Limit Exceeded [TC-007]
+3. shipping_quote_loader fails to fulfill quote requests, raising error rate to 42% [TC-006]
 
 </details>
 
 <details><summary>Hypotheses Evaluated</summary>
 
-- `None` **CONFIRMED** — The service is failing due to carrier API rate limiting (supporting: None; contradicting: None; 0 supporting; 0 contradicting)
+- `None` **CONFIRMED** — The error rate spike is caused by the carrier API returning 429 rate limit errors. (supporting: None; contradicting: None; 0 supporting; 0 contradicting)
 
 </details>
 
 <details><summary>Timeline</summary>
 
-- **2026-12-22T10:59:58Z** [TC-002]: Carrier API returned 429 rate limit exceeded error
-- **2026-12-22T11:00:00Z** [TC-001]: Quote request error rate spiked to 0.42 exceeding the 0.01 threshold
+- **2026-12-22T10:59:58Z** [TC-007]: Carrier API returned 429 rate limit exceeded error
+- **2026-12-22T11:00:00Z** [TC-006]: shipping_quote_loader quote_request_error_rate spiked to 42%, breaching the 1% threshold
 
 </details>
 
 <details><summary>Risks, Validation, and Rollback</summary>
 
-**Impact & Blast Radius:** Affects shipping_quote_loader and downstream checkout flows [TC-005] where shipping quotes are required.
+**Impact & Blast Radius:** Affects shipping quote generation in the checkout pipeline [TC-011].
 
 **Risks**
-- Slower response times for shipping quotes if backoff/throttling is introduced
-- Continued checkout failures if upstream order placement attempts depend on these quotes
+- Throttling or batching requests may introduce slight delays in quote loading during checkout.
 
 **Validation**
-- Monitor quote_request_error_rate metric to ensure it drops below the 0.01 threshold
-- Verify carrier API logs for absence of 429 errors
+- Monitor quote_request_error_rate metric on shipping_quote_loader to ensure it returns below the 1% threshold [TC-006].
+- Verify carrier API response codes return 200 OK.
 
-**Rollback:** Revert any configuration changes to retry or backoff policies if quote generation completely stalls.
+**Rollback:** Revert any local configuration changes if throttling logic causes increased checkout failures.
 
 </details>
 

@@ -65,3 +65,23 @@ def test_additional_secret_formats_are_masked():
     assert "BEGIN RSA PRIVATE KEY" not in masked
     assert "98765 43210" not in masked
 
+
+def test_error_backfill_logs_are_not_false_alarm():
+    platform = ReadOnlyPlatformTools("false_alarm")
+    platform.data["logs"] = [
+        {"message": "backfill started", "level": "INFO"},
+        {"message": "Partition 1 of 9 completed", "level": "INFO"},
+        {"message": "Backfill aborted: disk full", "level": "ERROR"},
+    ]
+    assert _fallback_package(platform)["verdict"] != "FALSE_ALARM"
+
+
+def test_negated_completion_is_not_self_contradictory():
+    assert detect_contradictions([{"tool_call_id": "TC-001", "tool": "query_logs", "data": {"level": "ERROR", "message": "NOT completed: job crashed"}}]) == []
+
+
+def test_info_row_count_is_not_api_incident():
+    platform = ReadOnlyPlatformTools("api_rate_limit_injection")
+    platform.data["logs"] = [{"level": "INFO", "message": "Loaded 500 rows successfully"}]
+    assert _fallback_package(platform)["verdict"] != "REAL_INCIDENT"
+

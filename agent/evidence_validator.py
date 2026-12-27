@@ -47,7 +47,8 @@ def detect_contradictions(evidence: Iterable[Dict[str, Any]]) -> List[Dict[str, 
             failure = level in {"ERROR", "CRITICAL", "FATAL"} or bool(
                 re.search(r"\b(?:failed|crashed|error|[1-9]\d*\s+errors?)\b", failure_text)
             )
-            success = (str(value.get("job_state", value.get("status", ""))).lower() in {"succeeded", "completed", "healthy", "recovered"}
+            negated_completion = bool(re.search(r"not\s+completed|did\s+not\s+complete|incomplete|failed\s+to\s+complete|aborted", text))
+            success = not negated_completion and (str(value.get("job_state", value.get("status", ""))).lower() in {"succeeded", "completed", "healthy", "recovered"}
                        or bool(re.search(r"\bcompleted\b|zero errors|baseline|recovered", text)))
             if failure or success:
                 key = value.get("job") or value.get("job_id") or value.get("service") or "__default__"

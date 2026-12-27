@@ -92,18 +92,16 @@ def _schema(records: Sequence[EvidenceRecord]) -> List[CandidateHypothesis]:
 
 def _false_alarm(records: Sequence[EvidenceRecord]) -> List[CandidateHypothesis]:
     text = _text(records)
+    entries = [e for r in records if r.tool == "query_logs" for e in (r.content if isinstance(r.content, list) else [r.content])]
     structured_failure = any(
-        isinstance(record.content, dict) and (
-            str(record.content.get("level", "")).upper() in {"ERROR", "CRITICAL", "FATAL", "WARN"}
-            or str(record.content.get("job_state", record.content.get("status", ""))).lower() in {"failed", "crashed"}
-        ) for record in records
+        isinstance(e, dict) and (
+            str(e.get("level", "")).upper() in {"ERROR", "CRITICAL", "FATAL", "WARN"}
+            or str(e.get("job_state", e.get("status", ""))).lower() in {"failed", "crashed"}
+        ) for e in entries
     )
     if structured_failure:
         return []
-    structured_success = any(
-        isinstance(record.content, dict) and str(record.content.get("job_state", record.content.get("status", ""))).lower() in {"succeeded", "completed"}
-        for record in records
-    )
+    structured_success = any(isinstance(e, dict) and str(e.get("job_state", e.get("status", ""))).lower() in {"succeeded", "completed"} for e in entries)
     if not (structured_success or ("starting" in text and ("completed" in text or "baseline" in text))) or not re.search(r"maintenance|schedule", text):
         return []
     log_ids = _ids(records, {"query_logs"})
@@ -121,7 +119,19 @@ def _auth(records: Sequence[EvidenceRecord]) -> List[CandidateHypothesis]:
 
 
 def _rate_limit(records: Sequence[EvidenceRecord]) -> List[CandidateHypothesis]:
-    matching = [record for record in records if re.search(r"\b429\b|rate limit|upstream .*5xx|\b5\d{2}\b|timed out|connection refused", str(record.content).lower())]
+    def is_match(record: EvidenceRecord) -> bool:
+        entries = record.content if isinstance(record.content, list) else [record.content]
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            text = str(entry).lower()
+            status = str(entry.get("status_code", ""))
+            if re.fullmatch(r"429|5\d{2}", status) or re.search(r"\b(?:429|5\d{2})\b", status):
+                return True
+            if re.search(r"rate limit|timed out|connection refused|(?:http|status|status_code|error)\s*[:=]?\s*(?:429|5\d{2})\b|(?:429|5\d{2})\s+(?:internal server error|server error)", text):
+                return True
+        return False
+    matching = [record for record in records if is_match(record)]
     if not matching:
         return []
     return [CandidateHypothesis(hypothesis="API rate limiting or an upstream dependency failure is indicated by retrieved evidence.", supporting_evidence=_ids(matching))]
