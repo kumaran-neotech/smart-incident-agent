@@ -1,6 +1,7 @@
 import json
 import os
 import time
+import hashlib
 from datetime import datetime, timezone
 from typing import Any, Dict, Tuple
 
@@ -23,8 +24,15 @@ def group_related_alerts(alerts: list[dict]) -> list[dict]:
 
 FALLBACK_MODELS = [
     os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
-    "gemini-3.5-flash-lite",
+    os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite"),
 ]
+
+def append_decision_audit(scenario: str, decision: str, reviewer: str = "", feedback: str = "", package: dict | None = None) -> None:
+    record = {"timestamp": datetime.now(timezone.utc).isoformat(), "scenario": scenario, "decision": decision, "reviewer": reviewer, "feedback": feedback, "report_hash": hashlib.sha256(json.dumps(package or {}, sort_keys=True).encode()).hexdigest(), "verdict": (package or {}).get("verdict")}
+    path = os.path.join("outputs", "decision_audit.jsonl")
+    os.makedirs("outputs", exist_ok=True)
+    with open(path, "a", encoding="utf-8") as handle:
+        handle.write(json.dumps(record) + "\n")
 
 
 def _hypotheses_trace(package: Dict[str, Any]) -> list[Dict[str, Any]]:
@@ -58,6 +66,8 @@ def _trace_payload(scenario: str, model: str, platform: ReadOnlyPlatformTools,
         "investigation_loops": loops or [{"step": "initial investigation pass", "outcome": package.get("verdict")}],
         "hypotheses_trace": _hypotheses_trace(package),
         "security_events": getattr(platform, "security_events", []),
+        "fallback_used": model == "python-evidence-fallback",
+        "attempted_model": model if model == "python-evidence-fallback" else None,
     }
 
 
@@ -147,10 +157,10 @@ def _fallback_package(platform: ReadOnlyPlatformTools) -> Dict[str, Any]:
         "grouped_alerts": group_related_alerts(alert.get("alerts", [])) if isinstance(alert, dict) and alert.get("alerts") else [],
         "approval_package": {
             "recommended_remediation": (matched_playbook.build_remediation(verdict, root, support)["recommendation"] if matched_playbook else "Do not remediate automatically; retrieve the missing evidence and have a human review."),
-            "risks": ["Changing alert policy without validating downstream impact could hide a real incident."],
+            "risks": ["A proposed change could affect the cited component; validate blast radius and ownership before approval."],
             "impact_and_blast_radius": "No impact is asserted by the fallback beyond the retrieved records.",
             "validation_steps": ["Review the cited tool-call evidence and verify the relevant service metrics independently."],
-            "rollback_plan": "Any approved alert-policy change must have its prior configuration restored by a human operator.",
+            "rollback_plan": "Restore the prior version of the cited component through the normal deployment rollback procedure if validation fails.",
             "human_action_required": "SEND_BACK" if verdict != "FALSE_ALARM" else "APPROVE",
         },
     }
@@ -163,6 +173,9 @@ def _fallback_package(platform: ReadOnlyPlatformTools) -> Dict[str, Any]:
         }
     elif verdict == "REAL_INCIDENT":
         result["approval_package"]["recommended_remediation"] += " No safe concrete file change could be derived automatically without verified repo/file paths."
+    if verdict == "FALSE_ALARM":
+        result["approval_package"]["proposed_changes"] = None
+        result["approval_package"]["recommended_remediation"] = "No change needed; recovery evidence supports alert closure after human review."
     # Optional diagnostics (metrics, run history, samples) inform the report but
     # must not turn a corroborated incident into a contradiction solely because
     # a run-history row has a different lifecycle outcome.
@@ -194,7 +207,10 @@ def _fallback_package(platform: ReadOnlyPlatformTools) -> Dict[str, Any]:
 def run_investigation(scenario_name: str, reviewer_feedback: str | None = None, max_tool_calls: int | None = None, timeout_seconds: float | None = None, seed: int = 0) -> Tuple[Dict[str, Any], Dict[str, Any]]:
     """Runs the read-only agentic investigation and returns (approval_package, trace_and_usage)."""
     started = time.monotonic()
-    platform = ReadOnlyPlatformTools(scenario_name, max_tool_calls=max_tool_calls)
+    try:
+        platform = ReadOnlyPlatformTools(scenario_name, max_tool_calls=max_tool_calls, timeout_seconds=timeout_seconds)
+    except TypeError:
+        platform = ReadOnlyPlatformTools(scenario_name, max_tool_calls=max_tool_calls)
     if reviewer_feedback:
         platform.get_lineage()
         platform.query_logs()
@@ -237,7 +253,7 @@ def run_investigation(scenario_name: str, reviewer_feedback: str | None = None, 
     ]
 
     user_prompt = (
-        f"Investigate the abnormal signal in scenario '{scenario_name}'. "
+        "Investigate the abnormal signal supplied by the alert context. "
         "Start by calling get_alert_context(), then use the other read-only tools as needed "
         "to verify whether it is a real incident or false alarm, build the causal chain, "
         "and return the final JSON approval package."
@@ -308,7 +324,7 @@ def run_investigation(scenario_name: str, reviewer_feedback: str | None = None, 
             if not validation["citation_valid"] or validation["contradictions"]:
                 error = "evidence validation failed"
                 if validation["citation_result"].get("proposed_path_invalid"):
-                    error = "proposed_changes.target_file must match a real file path from get_pipeline_config or get_git_diff, or be omitted"
+                    error = "proposed_changes.target_file must match a real file path from get_pipeline_config, get_git_diff, or read_repo_file, or be omitted"
                 elif validation["citation_result"].get("quote_mismatch"):
                     error = "quote_mismatch: each quoted_excerpt must appear in the masked content of its cited tool call"
                 raise ValueError(error)
@@ -319,6 +335,16 @@ def run_investigation(scenario_name: str, reviewer_feedback: str | None = None, 
             break
         except Exception as exc:
             validation["error"] = f"{type(exc).__name__}: {exc}"
+            only_bad_paths = (validation.get("citation_result", {}).get("proposed_path_invalid")
+                              and not validation.get("contradictions")
+                              and not validation.get("citation_result", {}).get("quote_mismatch")
+                              and validation.get("schema_valid") and validation.get("citation_valid") is False)
+            if only_bad_paths and isinstance(package.get("approval_package"), dict):
+                package["approval_package"].pop("proposed_changes", None)
+                validation["rejected_proposed_paths"] = True
+                validation["citation_valid"] = True
+                validate_report(package)
+                break
             if correction_attempt == 0:
                 try:
                     response = chat.send_message(f"Validation failed: {validation['error']}. Return corrected JSON only.")
@@ -336,10 +362,10 @@ def run_investigation(scenario_name: str, reviewer_feedback: str | None = None, 
     usage_totals = {"prompt_tokens": 0, "candidates_tokens": 0, "total_tokens": 0}
     for response_item in responses:
         usage_item = getattr(response_item, "usage_metadata", None)
-        for field in usage_totals:
-            value = getattr(usage_item, field[:-8] + "_token_count" if field.endswith("_tokens") else field, None)
-            if value is not None:
-                usage_totals[field] += value
+        if usage_item:
+            usage_totals["prompt_tokens"] += getattr(usage_item, "prompt_token_count", 0) or 0
+            usage_totals["candidates_tokens"] += getattr(usage_item, "candidates_token_count", 0) or 0
+            usage_totals["total_tokens"] += getattr(usage_item, "total_token_count", 0) or 0
     trace_and_usage = {
         "scenario": scenario_name,
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),

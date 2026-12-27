@@ -4,7 +4,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from agent.graph import run_investigation
+from agent.graph import run_investigation, append_decision_audit
 
 ROOT = Path(__file__).parent
 SCENARIOS = ROOT / "scenarios"
@@ -53,6 +53,7 @@ def _approval_gate(scenario: str, remediation: str):
     feedback = st.text_input("Reviewer feedback", key=f"reviewer_feedback_{scenario}") if decision == "SEND_BACK" else ""
     if st.button("Confirm decision", key=f"confirm_decision_{scenario}"):
         st.session_state.setdefault("approval_decisions", {})[scenario] = decision
+        append_decision_audit(scenario, decision, feedback=feedback)
         if decision == "SEND_BACK" and feedback:
             st.session_state[f"send_back_feedback_{scenario}"] = feedback
         st.success(f"Decision recorded: {decision}. No changes were applied.")

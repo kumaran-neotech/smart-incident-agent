@@ -60,7 +60,7 @@
     "provenance": "author-authored held-out",
     "verdict": "INSUFFICIENT_EVIDENCE",
     "failure_class": "H-GENERIC",
-    "runtime_seconds": 0.005223,
+    "runtime_seconds": 0.005579,
     "tool_calls": 10,
     "tokens": null
   }

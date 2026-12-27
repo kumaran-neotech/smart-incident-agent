@@ -1,65 +1,58 @@
 {
   "is_real_incident": true,
   "verdict": "REAL_INCIDENT",
-  "failure_domain": "API rate-limit / external dependency",
+  "failure_domain": "external_api",
   "severity": "HIGH",
   "timeline": [
     {
+      "timestamp": "2026-12-22T10:59:58Z",
+      "event": "Carrier API returned 429 rate limit exceeded.",
+      "citation": "TC-006"
+    },
+    {
       "timestamp": "2026-12-22T11:00:00Z",
-      "event": "Shipping quote requests are failing at an elevated rate.",
-      "citation": "TC-010"
+      "event": "Shipping quote request error rate spiked to 42% against threshold of 1%.",
+      "citation": "TC-005"
     }
   ],
   "hypotheses_tested": [
     {
-      "hypothesis": "API rate limiting or an upstream dependency failure is indicated by retrieved evidence.",
+      "hypothesis": "Shipping quote loader service is experiencing failures due to carrier API rate limiting (429 errors).",
       "status": "CONFIRMED",
-      "evidence": "[TC-002], [TC-005], [TC-011]",
-      "hypothesis_id": "api_rate_limit_or_dependency",
-      "supporting_evidence": [
-        "TC-002",
-        "TC-005",
-        "TC-011"
-      ],
-      "contradicting_evidence": []
+      "evidence": "Logs show 'Carrier API returned 429 rate limit exceeded' [TC-006] and error rate metric is 0.42 [TC-005].",
+      "falsification_check": "If error rate returned to normal and carrier logs showed successful 200 responses without rate-limiting headers.",
+      "disproof_tool_call": "query_logs()"
     }
   ],
-  "root_cause": "API rate limiting or an upstream dependency failure is indicated by retrieved evidence. [TC-002], [TC-005], [TC-011]",
+  "root_cause": "The shipping quote loader service experienced elevated error rates because the external carrier API returned 429 rate limit exceeded errors [TC-006].",
   "causal_chain": [
-    "The alert reported the affected symptom [TC-010].",
-    "The matched playbook evidence supports the diagnosis [TC-002]."
+    "Shipping quote requests triggered queries to the carrier API [TC-006].",
+    "Carrier API rejected requests with 429 rate limit exceeded [TC-006].",
+    "shipping_quote_loader service error rate spiked to 42% [TC-005]."
   ],
-  "confidence": 0.61,
-  "confidence_rationale": "4 direct, 0 supporting, and 0 historical evidence items cited. Missing evidence reduces certainty.",
+  "confidence": 0.95,
+  "confidence_rationale": "High confidence backed directly by alerting signal values and explicit log entries from the shipping_quote_loader service.",
   "missing_evidence": [
-    "Downstream impact should be verified independently before remediation.",
-    "A log contained instruction-like text and was excluded from causal reasoning."
+    "Carrier API quota allocation details and recent traffic volume breakdown"
   ],
   "supporting_citations": [
-    "TC-002",
     "TC-005",
-    "TC-011"
+    "TC-006"
   ],
-  "first_affected_component": "shipping_quote_loader",
-  "severity_justification": "Direct evidence shows impact to the affected component [TC-010]. Downstream spread and SLA impact require confirmation.",
   "approval_package": {
-    "recommended_remediation": "Investigate and validate: API rate limiting or an upstream dependency failure is indicated by retrieved evidence. [TC-002], [TC-005], [TC-011]",
+    "recommended_remediation": "Implement exponential backoff with jitter and client-side caching in shipping_quote_loader, or coordinate with the carrier provider to increase the rate limit quota.",
     "risks": [
-      "Changing alert policy without validating downstream impact could hide a real incident."
+      "Caching incorrect shipping rates if TTL is set too high",
+      "Increased request latency if backoff duration is excessive"
     ],
-    "impact_and_blast_radius": "No impact is asserted by the fallback beyond the retrieved records.",
+    "impact_and_blast_radius": "Affects downstream checkout services relying on shipping quote loader [TC-008].",
     "validation_steps": [
-      "Review the cited tool-call evidence and verify the relevant service metrics independently."
+      "Monitor quote_request_error_rate metric to ensure it falls below the 1% threshold [TC-005]",
+      "Verify successful status responses from the carrier API"
     ],
-    "rollback_plan": "Any approved alert-policy change must have its prior configuration restored by a human operator.",
-    "human_action_required": "SEND_BACK",
-    "proposed_changes": {
-      "target_repo": "shipping-platform",
-      "target_file": "services/shipping_quote_loader/config.yaml",
-      "proposed_diff": "--- a/services/shipping_quote_loader/config.yaml\\n+++ b/services/shipping_quote_loader/config.yaml\\n@@\\n+# PROPOSED \u2014 NOT APPLIED\\n+# Validate and implement the cited remediation manually.\\n",
-      "impacted_components": [
-        "API rate-limit / external dependency"
-      ]
-    }
-  }
+    "rollback_plan": "Revert the caching/backoff configuration change if checkout latency exceeds SLA.",
+    "human_action_required": "APPROVE"
+  },
+  "first_affected_component": "shipping_quote_loader",
+  "severity_justification": "The error rate of 42% severely impacts downstream checkout workflows, violating the 1% threshold significantly [TC-005]. Layered lineage connects shipping_quote_loader directly to checkout [TC-008]."
 }

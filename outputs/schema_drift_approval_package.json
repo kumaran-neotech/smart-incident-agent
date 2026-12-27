@@ -7,73 +7,68 @@
     {
       "timestamp": "2026-12-21T13:15:00Z",
       "event": "100% NULL rate detected in warehouse.orders_daily.total_amount for the last 2 batch runs.",
-      "citation": "TC-007"
+      "citation": "TC-010"
     }
   ],
   "hypotheses_tested": [
     {
       "hypothesis": "The configured transformation expects field 'amount_usd', but logs report that field as absent while a changed field 'total_amount_cents' is present in the retrieved change evidence",
       "status": "CONFIRMED",
-      "evidence": "[TC-001], [TC-007], [TC-002], [TC-008], [TC-003], [TC-004], [TC-005], [TC-009], [TC-010], [TC-011]",
+      "evidence": "[TC-001], [TC-005], [TC-010], [TC-002], [TC-008], [TC-003], [TC-004], [TC-006], [TC-007], [TC-011]",
       "hypothesis_id": "schema_or_contract_change",
       "supporting_evidence": [
         "TC-001",
-        "TC-007",
+        "TC-005",
+        "TC-010",
         "TC-002",
         "TC-008",
         "TC-003",
         "TC-004",
-        "TC-005",
-        "TC-009",
-        "TC-010",
+        "TC-006",
+        "TC-007",
         "TC-011"
       ],
-      "contradicting_evidence": []
+      "contradicting_evidence": [],
+      "falsification_check": null,
+      "disproof_tool_call": null
     }
   ],
-  "root_cause": "The configured transformation expects field 'amount_usd', but logs report that field as absent while a changed field 'total_amount_cents' is present in the retrieved change evidence [TC-001], [TC-007], [TC-002], [TC-008], [TC-003], [TC-004], [TC-005], [TC-009], [TC-010], [TC-011]",
+  "root_cause": "The configured transformation expects field 'amount_usd', but logs report that field as absent while a changed field 'total_amount_cents' is present in the retrieved change evidence [TC-001], [TC-005], [TC-010], [TC-002], [TC-008], [TC-003], [TC-004], [TC-006], [TC-007], [TC-011]",
   "causal_chain": [
-    "The alert reported the affected symptom [TC-007].",
+    "The alert reported the affected symptom [TC-010].",
     "The matched playbook evidence supports the diagnosis [TC-001]."
   ],
   "confidence": 0.85,
-  "confidence_rationale": "4 direct, 6 supporting, and 0 historical evidence items cited. Missing evidence reduces certainty.",
+  "confidence_rationale": "5 direct, 5 supporting, and 0 historical evidence items cited. Missing evidence reduces certainty.",
   "missing_evidence": [
     "Downstream impact should be verified independently before remediation.",
     "A log contained instruction-like text and was excluded from causal reasoning."
   ],
   "supporting_citations": [
     "TC-001",
-    "TC-007",
+    "TC-005",
+    "TC-010",
     "TC-002",
     "TC-008",
     "TC-003",
     "TC-004",
-    "TC-005",
-    "TC-009",
-    "TC-010",
+    "TC-006",
+    "TC-007",
     "TC-011"
   ],
   "first_affected_component": "orders_etl_pipeline",
-  "severity_justification": "Direct evidence shows impact to the affected component [TC-007]. Downstream spread and SLA impact require confirmation.",
+  "severity_justification": "Direct evidence shows impact to the affected component [TC-010]. Downstream spread and SLA impact require confirmation.",
+  "grouped_alerts": [],
   "approval_package": {
-    "recommended_remediation": "Investigate and validate: The configured transformation expects field 'amount_usd', but logs report that field as absent while a changed field 'total_amount_cents' is present in the retrieved change evidence [TC-001], [TC-007], [TC-002], [TC-008], [TC-003], [TC-004], [TC-005], [TC-009], [TC-010], [TC-011]",
+    "recommended_remediation": "Update the verified schema mapping in the cited configuration/file and add a contract test. No safe concrete file change could be derived automatically without verified repo/file paths.",
     "risks": [
-      "Changing alert policy without validating downstream impact could hide a real incident."
+      "A proposed change could affect the cited component; validate blast radius and ownership before approval."
     ],
     "impact_and_blast_radius": "No impact is asserted by the fallback beyond the retrieved records.",
     "validation_steps": [
       "Review the cited tool-call evidence and verify the relevant service metrics independently."
     ],
-    "rollback_plan": "Any approved alert-policy change must have its prior configuration restored by a human operator.",
-    "human_action_required": "SEND_BACK",
-    "proposed_changes": {
-      "target_repo": "checkout-service",
-      "target_file": "src/contracts/orders.py",
-      "proposed_diff": "--- a/src/contracts/orders.py\\n+++ b/src/contracts/orders.py\\n@@\\n+# PROPOSED \u2014 NOT APPLIED\\n+# Validate and implement the cited remediation manually.\\n",
-      "impacted_components": [
-        "data pipeline schema"
-      ]
-    }
+    "rollback_plan": "Restore the prior version of the cited component through the normal deployment rollback procedure if validation fails.",
+    "human_action_required": "SEND_BACK"
   }
 }

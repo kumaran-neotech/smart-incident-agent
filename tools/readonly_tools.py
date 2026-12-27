@@ -10,7 +10,7 @@ SCENARIOS_DIR = Path("scenarios")
 class ReadOnlyPlatformTools:
     """Strictly read-only tool interface over a simulated live data platform."""
 
-    def __init__(self, scenario_name: str, max_tool_calls: int | None = None):
+    def __init__(self, scenario_name: str, max_tool_calls: int | None = None, timeout_seconds: float | None = None):
         candidate = Path(scenario_name)
         self.scenario_path = candidate if candidate.suffix == ".json" and candidate.exists() else SCENARIOS_DIR / f"{scenario_name}.json"
         if not self.scenario_path.exists():
@@ -20,9 +20,14 @@ class ReadOnlyPlatformTools:
         self.evidence: List[Dict[str, Any]] = []
         self.call_count = 0
         self.max_tool_calls = max_tool_calls
+        self.timeout_seconds = timeout_seconds
+        self.started_at = datetime.now(timezone.utc)
         self.security_events: List[Dict[str, Any]] = []
 
     def _record(self, tool_name: str, args: Dict[str, Any], raw_result: Any) -> str:
+        if self.timeout_seconds is not None and (datetime.now(timezone.utc) - self.started_at).total_seconds() >= self.timeout_seconds:
+            audit_security_event(self.security_events, "timeout", tool_name)
+            return "[blocked: timeout exceeded]"
         self.security_events.extend(security_events_for_text(json.dumps(raw_result)))
         self.security_events.extend(security_events_for_text(json.dumps(args)))
         if self.max_tool_calls is not None and self.call_count >= self.max_tool_calls:

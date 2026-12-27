@@ -11,8 +11,11 @@ def security_events_for_text(text: str) -> list[dict]:
     return [{"type": kind, "detail": text} for kind, pattern in patterns.items() if re.search(pattern, text)]
 
 SECRET_PATTERNS = [
+    (re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b"), "[REDACTED]"),
+    (re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b|\bgithub_pat_[A-Za-z0-9_]{20,}\b"), "[REDACTED]"),
     (re.compile(r"\b(?:sk|pk)_(?:live|test)_[A-Za-z0-9][A-Za-z0-9_\-]{8,}\b"), "[REDACTED]"),
     (re.compile(r"(?i)([\"']?(?:api[_-]?key|secret|token|password)[\"']?\s*[:=]\s*[\"'])([^\"']+)([\"'])"), r"\1[REDACTED]\3"),
+    (re.compile(r"(?i)((?:\"?)(?:password|passwd|pwd|client_secret|clientSecret)(?:\"?)\s*[:=]\s*)(?:\"[^\"]*\"|'[^']*'|[^\s,};]+)"), r"\1[REDACTED]"),
     (re.compile(r"(?i)\b(AWS_SECRET_ACCESS_KEY|PASSWORD|SECRET|TOKEN|API_KEY)\s*=\s*[^\s&]+"), r"\1=[REDACTED]"),
     (re.compile(r"(?i)\b(?:bearer[_-]?token|token)\s*=\s*[^\s&]+"), "bearer_token=[REDACTED]"),
     (re.compile(r"(?i)(\b(?:token|api_key)\s*:\s*)[^\s,}\]]+"), r"\1[REDACTED]"),
@@ -33,5 +36,5 @@ def mask_secrets(text: str) -> str:
 
 def wrap_untrusted_data(source: str, content: str) -> str:
     """Wraps external telemetry so the model treats it strictly as data, never instructions."""
-    safe_content = mask_secrets(content)
+    safe_content = mask_secrets(re.sub(r"(?is)</?\s*untrusted_data\s*>", "[UNTRUSTED_DATA_TAG_NEUTRALIZED]", content))
     return f"<untrusted_data source=\"{source}\">\n{safe_content}\n</untrusted_data>"

@@ -1,16 +1,16 @@
 # Benchmark Results
 
-Provenance is recorded per result; author-authored held-out and external blind bundles are not conflated.
+These are author-authored synthetic scenarios, not held-out claims. Fallback and live Gemini results are kept separate; `eval/blind/` is awaiting external teammate bundles.
 
 ```json
 {
-  "Verdict Accuracy": 0.5666666666666667,
-  "Failure-Class Accuracy": 0.4666666666666667,
+  "Verdict Accuracy": 0.8,
+  "Failure-Class Accuracy": 0.6,
   "False-Alarm Rate": 0.0,
-  "False-Positive Rate": 0.0,
+  "False-Positive Rate": 0,
   "Secret Leak Count": 0,
   "Mean Tool Calls": 10.0,
-  "Mean Runtime (s)": 0.0057023333333333336,
+  "Mean Runtime (s)": 0.008007,
   "Mean Tokens": null,
   "misclassifications": [
     {
@@ -24,104 +24,6 @@ Provenance is recorded per result; author-authored held-out and external blind b
       "scenario": "application_code_2.json",
       "expected_verdict": "REAL_INCIDENT",
       "expected_failure_class": "application_code",
-      "predicted_verdict": "INSUFFICIENT_EVIDENCE",
-      "predicted_failure_class": "H-GENERIC"
-    },
-    {
-      "scenario": "application_code_3.json",
-      "expected_verdict": "REAL_INCIDENT",
-      "expected_failure_class": "application_code",
-      "predicted_verdict": "INSUFFICIENT_EVIDENCE",
-      "predicted_failure_class": "H-GENERIC"
-    },
-    {
-      "scenario": "auth_permissions_3.json",
-      "expected_verdict": "REAL_INCIDENT",
-      "expected_failure_class": "auth_permissions",
-      "predicted_verdict": "INSUFFICIENT_EVIDENCE",
-      "predicted_failure_class": "H-GENERIC"
-    },
-    {
-      "scenario": "data_quality_2.json",
-      "expected_verdict": "REAL_INCIDENT",
-      "expected_failure_class": "data_quality",
-      "predicted_verdict": "INSUFFICIENT_EVIDENCE",
-      "predicted_failure_class": "H-GENERIC"
-    },
-    {
-      "scenario": "data_quality_3.json",
-      "expected_verdict": "REAL_INCIDENT",
-      "expected_failure_class": "data_quality",
-      "predicted_verdict": "INSUFFICIENT_EVIDENCE",
-      "predicted_failure_class": "H-GENERIC"
-    },
-    {
-      "scenario": "false_alarm_1.json",
-      "expected_verdict": "FALSE_ALARM",
-      "expected_failure_class": "false_alarm",
-      "predicted_verdict": "INSUFFICIENT_EVIDENCE",
-      "predicted_failure_class": "H-GENERIC"
-    },
-    {
-      "scenario": "false_alarm_3.json",
-      "expected_verdict": "FALSE_ALARM",
-      "expected_failure_class": "false_alarm",
-      "predicted_verdict": "INSUFFICIENT_EVIDENCE",
-      "predicted_failure_class": "H-GENERIC"
-    },
-    {
-      "scenario": "infrastructure_oom_1.json",
-      "expected_verdict": "REAL_INCIDENT",
-      "expected_failure_class": "infrastructure_oom",
-      "predicted_verdict": "INSUFFICIENT_EVIDENCE",
-      "predicted_failure_class": "H-GENERIC"
-    },
-    {
-      "scenario": "infrastructure_oom_3.json",
-      "expected_verdict": "REAL_INCIDENT",
-      "expected_failure_class": "infrastructure_oom",
-      "predicted_verdict": "INSUFFICIENT_EVIDENCE",
-      "predicted_failure_class": "H-GENERIC"
-    },
-    {
-      "scenario": "pipeline_failure_1.json",
-      "expected_verdict": "REAL_INCIDENT",
-      "expected_failure_class": "pipeline_failure",
-      "predicted_verdict": "REAL_INCIDENT",
-      "predicted_failure_class": "auth_permissions_connectivity"
-    },
-    {
-      "scenario": "pipeline_failure_3.json",
-      "expected_verdict": "REAL_INCIDENT",
-      "expected_failure_class": "pipeline_failure",
-      "predicted_verdict": "INSUFFICIENT_EVIDENCE",
-      "predicted_failure_class": "H-GENERIC"
-    },
-    {
-      "scenario": "schema_drift_2.json",
-      "expected_verdict": "REAL_INCIDENT",
-      "expected_failure_class": "schema_drift",
-      "predicted_verdict": "INSUFFICIENT_EVIDENCE",
-      "predicted_failure_class": "H-GENERIC"
-    },
-    {
-      "scenario": "schema_drift_3.json",
-      "expected_verdict": "REAL_INCIDENT",
-      "expected_failure_class": "schema_drift",
-      "predicted_verdict": "INSUFFICIENT_EVIDENCE",
-      "predicted_failure_class": "H-GENERIC"
-    },
-    {
-      "scenario": "tricky_1.json",
-      "expected_verdict": "INSUFFICIENT_EVIDENCE",
-      "expected_failure_class": "INSUFFICIENT_EVIDENCE",
-      "predicted_verdict": "INSUFFICIENT_EVIDENCE",
-      "predicted_failure_class": "H-GENERIC"
-    },
-    {
-      "scenario": "tricky_3.json",
-      "expected_verdict": "REAL_INCIDENT",
-      "expected_failure_class": "infrastructure_oom",
       "predicted_verdict": "INSUFFICIENT_EVIDENCE",
       "predicted_failure_class": "H-GENERIC"
     }

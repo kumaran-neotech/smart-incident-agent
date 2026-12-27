@@ -4,7 +4,7 @@
 
 An AI-powered incident investigation system that investigates abnormal data-platform behaviour, correlates evidence across multiple sources, identifies potential root causes, and prepares human-reviewable remediation packages.
 
-Built with Python and Google Gemini, the system combines AI-assisted investigation with a deterministic fallback engine to maintain investigation capability during model-provider failures.
+Built with Python 3.11 and Google Gemini, the system combines AI-assisted investigation with a deterministic fallback engine to maintain investigation capability during model-provider failures.
 
 **Core principle: Every diagnosis must be supported by retrieved evidence.**
 
@@ -286,6 +286,8 @@ docker run --rm -p 8501:8501 smart-incident-agent
 ```
 
 Setup scripts: [PowerShell](scripts/setup.ps1) and [shell](scripts/setup.sh). See the [MIT License](LICENSE) and [bundle format](docs/BUNDLE_FORMAT.md). The ten read-only tools cover alerts, logs, configs, Git, lineage, history, metrics, run history, data samples, and safe repository snippets.
+
+Python 3.11 is the tested runtime. Python 3.13 may fail with pinned dependency wheels; use the Dockerfile or setup scripts with Python 3.11.
 
 See the [design document](docs/DESIGN_DOCUMENT.md), [benchmark results](docs/BENCHMARK_RESULTS.md), and [blind evaluation input guide](eval/blind/README.md).
 

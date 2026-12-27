@@ -1,62 +1,62 @@
 {
   "is_real_incident": true,
   "verdict": "REAL_INCIDENT",
-  "failure_domain": "auth / permissions / connectivity",
+  "failure_domain": "IAM / Authorization",
   "severity": "HIGH",
   "timeline": [
     {
+      "timestamp": "2026-12-22T09:55:00Z",
+      "event": "An IAM commit restricted the orders exporter role permissions from orders-read-write to orders-read [TC-010].",
+      "citation": "TC-010"
+    },
+    {
+      "timestamp": "2026-12-22T09:59:58Z",
+      "event": "Warehouse API returned 403 permission denied for the orders exporter service account [TC-008].",
+      "citation": "TC-008"
+    },
+    {
       "timestamp": "2026-12-22T10:00:00Z",
-      "event": "Orders export failed after access to the warehouse API was denied.",
-      "citation": "TC-006"
+      "event": "Orders export success rate dropped to 0.0, triggering alert SIG-2026-0301 [TC-007].",
+      "citation": "TC-007"
     }
   ],
   "hypotheses_tested": [
     {
-      "hypothesis": "Authentication, authorization, or connectivity failure detected in retrieved evidence.",
+      "hypothesis": "The export failure is caused by an IAM permission restriction removing necessary write/access rights on the warehouse API.",
       "status": "CONFIRMED",
-      "evidence": "[TC-002], [TC-007]",
-      "hypothesis_id": "auth_permissions_connectivity",
-      "supporting_evidence": [
-        "TC-002",
-        "TC-007"
-      ],
-      "contradicting_evidence": []
+      "evidence": "Recent git diff shows role restricted from orders-read-write to orders-read [TC-010], resulting in a 403 error in the logs [TC-008] and 0.0 export success rate [TC-007].",
+      "falsification_check": "If the warehouse API was returning 5xx server errors instead of 403 permission denied, this hypothesis would be disproven.",
+      "disproof_tool_call": "query_logs()"
     }
   ],
-  "root_cause": "Authentication, authorization, or connectivity failure detected in retrieved evidence. [TC-002], [TC-007]",
+  "root_cause": "A recent platform IAM permission update restricted the service account role from orders-read-write to orders-read [TC-010], causing the warehouse API to return a 403 permission denied error [TC-008] and dropping the export success rate to 0.0 [TC-007].",
   "causal_chain": [
-    "The alert reported the affected symptom [TC-006].",
-    "The matched playbook evidence supports the diagnosis [TC-002]."
+    "Platform IAM role for orders_exporter was modified from orders-read-write to orders-read [TC-010].",
+    "orders_exporter attempted to export orders to the warehouse API using the restricted service account [TC-008].",
+    "Warehouse API rejected the request with 403 permission denied [TC-008].",
+    "Export success rate dropped to 0.0, violating the 0.99 threshold [TC-007]."
   ],
-  "confidence": 0.66,
-  "confidence_rationale": "3 direct, 0 supporting, and 0 historical evidence items cited. Missing evidence reduces certainty.",
-  "missing_evidence": [
-    "Downstream impact should be verified independently before remediation."
-  ],
+  "confidence": 1.0,
+  "confidence_rationale": "Direct evidence from the commit diff showing the IAM restriction [TC-010] perfectly aligns with the 403 permission denied log [TC-008] and the alert signal [TC-007].",
+  "missing_evidence": [],
   "supporting_citations": [
-    "TC-002",
-    "TC-007"
+    "TC-007",
+    "TC-008",
+    "TC-010"
   ],
-  "first_affected_component": "orders_exporter",
-  "severity_justification": "Direct evidence shows impact to the affected component [TC-006]. Downstream spread and SLA impact require confirmation.",
   "approval_package": {
-    "recommended_remediation": "Investigate and validate: Authentication, authorization, or connectivity failure detected in retrieved evidence. [TC-002], [TC-007]",
+    "recommended_remediation": "Revert the IAM role restriction or restore appropriate permissions (orders-read-write) for the orders_exporter service account.",
     "risks": [
-      "Changing alert policy without validating downstream impact could hide a real incident."
+      "Restoring overly broad permissions might reintroduce security compliance findings if the access review was intentional."
     ],
-    "impact_and_blast_radius": "No impact is asserted by the fallback beyond the retrieved records.",
+    "impact_and_blast_radius": "All orders exports are completely blocked (success rate 0.0), halting downstream reporting and data pipelines depending on the orders_exporter service.",
     "validation_steps": [
-      "Review the cited tool-call evidence and verify the relevant service metrics independently."
+      "Verify that the warehouse API returns 200 OK for exporter requests after IAM fix.",
+      "Check that export_success_rate returns to >= 0.99."
     ],
-    "rollback_plan": "Any approved alert-policy change must have its prior configuration restored by a human operator.",
-    "human_action_required": "SEND_BACK",
-    "proposed_changes": {
-      "target_repo": "platform-iam",
-      "target_file": "iam/orders_exporter.tf",
-      "proposed_diff": "--- a/iam/orders_exporter.tf\\n+++ b/iam/orders_exporter.tf\\n@@\\n+# PROPOSED \u2014 NOT APPLIED\\n+# Validate and implement the cited remediation manually.\\n",
-      "impacted_components": [
-        "auth / permissions / connectivity"
-      ]
-    }
-  }
+    "rollback_plan": "If the permission update causes unforeseen security issues, re-apply the restriction after determining the exact missing privilege required specifically for the export function.",
+    "human_action_required": "APPROVE"
+  },
+  "first_affected_component": "orders_exporter",
+  "severity_justification": "Export success rate dropped to 0.0% against a threshold of 99% [TC-007], completely halting orders export operations and downstream data flows."
 }

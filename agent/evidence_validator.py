@@ -32,7 +32,7 @@ def validate_citations(report: Dict[str, Any], evidence: Iterable[Dict[str, Any]
     historical_only = bool(cited) and all(classify_evidence(valid[x]["tool"]) == "HISTORICAL" for x in set(cited) if x in valid)
     proposed = report.get("approval_package", {}).get("proposed_changes") or {}
     proposed_file = proposed.get("target_file") if isinstance(proposed, dict) else None
-    evidence_paths = " ".join(json.dumps(item.get("data", "")) for item in evidence if item.get("tool") in {"get_pipeline_config", "get_git_diff"})
+    evidence_paths = " ".join(json.dumps(item.get("data", "")) for item in evidence if item.get("tool") in {"get_pipeline_config", "get_git_diff", "read_repo_file"})
     def path_variants(path: str) -> set[str]:
         normalized = str(path).replace("\\", "/").lstrip("./")
         variants = {normalized}

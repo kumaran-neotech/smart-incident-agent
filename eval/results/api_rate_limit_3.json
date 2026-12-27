@@ -85,7 +85,7 @@
     "provenance": "author-authored held-out",
     "verdict": "REAL_INCIDENT",
     "failure_class": "auth_permissions_connectivity",
-    "runtime_seconds": 0.004727,
+    "runtime_seconds": 0.005712,
     "tool_calls": 10,
     "tokens": null
   }

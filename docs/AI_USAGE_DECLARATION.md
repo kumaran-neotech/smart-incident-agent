@@ -14,7 +14,7 @@ Without credentials, after client initialization failure, or after exhausted mod
 
 ## Recorded run totals
 
-The committed traces record `temperature=0.0` and the following totals: `schema_drift` — 5 tool calls / 2,764 tokens; `false_alarm` — 4 tool calls / 2,520 tokens; `auth_permission_failure` — 4 tool calls / 2,596 tokens; `api_rate_limit_injection` — 11 tool calls / 2,519 tokens. Tools used were Gemini, the Codex CLI, and AI code review.
+The committed trace files are the source of truth for runtime model, call counts, and tokens; values must be refreshed after each live Gemini rerun. Codex provided coding assistance, Gemini 2.5 Flash is the runtime model, and deterministic Python fallback is used only when Gemini is unavailable or rejected.
 
 ## AI-output validation
 

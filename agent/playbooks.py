@@ -39,9 +39,21 @@ class FailurePlaybook:
         return self.matcher(evidence_records) if self.matcher else []
 
     def build_remediation(self, verdict: str, root_cause: str, citations: List[str]) -> dict:
+        if verdict == "FALSE_ALARM":
+            return {"failure_class": self.failure_class, "recommendation": "No change needed; close the alert after confirming the recovery evidence.", "verdict": verdict, "citations": citations, "execution_status": "PROPOSED / NOT APPLIED"}
+        actions = {
+            "schema_or_contract_change": "Update the verified schema mapping in the cited configuration/file and add a contract test.",
+            "auth_permissions_connectivity": "Restore only the minimal permission required by the affected service after security-team confirmation.",
+            "api_rate_limit_or_dependency": "Adjust the dependency retry/backoff policy and validate provider quota before rollout.",
+            "gcp_quota": "Apply a scoped quota or capacity change after confirming ownership and service limits.",
+            "infrastructure_oom": "Increase or rebalance the affected resource limit after capacity review, preserving rollback settings.",
+            "data_quality": "Quarantine invalid rows and add the cited validation rule before replaying data.",
+            "application_code": "Patch the cited application path with a regression test and deploy through normal review.",
+            "pipeline_failure": "Repair the affected task dependency or schedule and replay only the impacted partition.",
+        }
         return {
             "failure_class": self.failure_class,
-            "recommendation": f"Investigate and validate: {root_cause}",
+            "recommendation": actions.get(self.failure_class, f"Investigate and validate: {root_cause}"),
             "verdict": verdict,
             "citations": citations,
             "execution_status": "PROPOSED / NOT APPLIED",
@@ -86,6 +98,8 @@ def _schema(records: Sequence[EvidenceRecord]) -> List[CandidateHypothesis]:
         return []
     if not missing:
         missing = re.search(r"(?:column|field)\s+['\"]?([A-Za-z_][A-Za-z0-9_]*)", text)
+    if not missing:
+        return []
     if not re.search(r"(?:select|config|expects|transformation|rename|renamed)", text):
         return []
     log_ids = _ids(records, {"query_logs"})
@@ -119,7 +133,11 @@ def _false_alarm(records: Sequence[EvidenceRecord]) -> List[CandidateHypothesis]
 
 
 def _auth(records: Sequence[EvidenceRecord]) -> List[CandidateHypothesis]:
-    matching = [record for record in records if re.search(r"\b(?:401|403)\b|permission denied|token expired|connection refused|connection timed out|timed out", str(record.content).lower())]
+    matching = []
+    for record in records:
+        entries = record.content if isinstance(record.content, list) else [record.content]
+        if any(isinstance(entry, dict) and re.search(r"\b(?:401|403)\b|permission denied|token expired|connection refused|connection timed out|timed out", str(entry).lower()) and _failure_signal(entry) for entry in entries):
+            matching.append(record)
     if not matching:
         return []
     ids = _ids(matching)
@@ -136,7 +154,7 @@ def _rate_limit(records: Sequence[EvidenceRecord]) -> List[CandidateHypothesis]:
             status = str(entry.get("status_code", ""))
             if re.fullmatch(r"429|5\d{2}", status):
                 return True
-            if re.search(r"rate limit|timed out|connection refused|\b(?:http|status|status_code|error)\s*[:=]?\s*(?:429|5\d{2})\b|\b(?:429|5\d{2})\s+(?:internal server error|server error)", text):
+            if _failure_signal(entry) and re.search(r"rate limit|timed out|connection refused|\b(?:http|status|status_code|error)\s*[:=]?\s*(?:429|5\d{2})\b|\b(?:429|5\d{2})\s+(?:internal server error|server error)", text):
                 return True
         return False
     matching = [record for record in records if is_match(record)]
@@ -156,12 +174,22 @@ def _structured_class(records: Sequence[EvidenceRecord], pattern: str, title: st
     for record in records:
         entries = record.content if isinstance(record.content, list) else [record.content]
         for entry in entries:
-            if isinstance(entry, dict) and re.search(pattern, str(entry).lower()):
+            if isinstance(entry, dict) and re.search(pattern, str(entry).lower()) and _failure_signal(entry):
                 matched.append(record)
                 break
     if not matched:
         return []
     return [CandidateHypothesis(hypothesis=title, supporting_evidence=_ids(matched), falsification_check="A targeted metric or run-history check shows the signal is absent or recovered.", disproof_tool_call="get_metrics or get_run_history")]
+
+def _failure_signal(entry: dict) -> bool:
+    level = str(entry.get("level", "")).upper()
+    text = str(entry).lower()
+    status = str(entry.get("status_code", ""))
+    metric_status = str(entry.get("metric_status", entry.get("status", ""))).lower()
+    return (level in {"ERROR", "CRITICAL", "FATAL"}
+            or re.search(r"\b(?:401|403|429|5\d{2})\b|exceeded|exhausted|denied|failed|oomkilled|out of memory|exception|keyerror|typeerror|valueerror|unhandled|duplicate|malformed|out[- ]of[- ]range|null_rate|null rate", text)
+            or status in {"401", "403", "429", "500", "502", "503", "504"}
+            or metric_status in {"degraded", "failed", "error"})
 
 def _data_quality(records: Sequence[EvidenceRecord]) -> List[CandidateHypothesis]:
     matched = []
