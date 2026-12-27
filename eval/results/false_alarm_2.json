@@ -1,0 +1,73 @@
+{
+  "package": {
+    "is_real_incident": false,
+    "verdict": "FALSE_ALARM",
+    "failure_domain": "scheduled workload",
+    "severity": "LOW",
+    "timeline": [
+      {
+        "timestamp": "2026-12-20T10:00:00Z",
+        "event": "planned maintenance window completed cleanly",
+        "citation": "TC-002"
+      }
+    ],
+    "hypotheses_tested": [
+      {
+        "hypothesis": "The alert coincided with expected scheduled work that completed cleanly and returned the measured signal toward baseline",
+        "status": "CONFIRMED",
+        "evidence": "[TC-002], [TC-003], [TC-004], [TC-007]",
+        "hypothesis_id": "scheduled_or_false_alarm",
+        "supporting_evidence": [
+          "TC-002",
+          "TC-003",
+          "TC-004",
+          "TC-007"
+        ],
+        "contradicting_evidence": [],
+        "falsification_check": null,
+        "disproof_tool_call": null
+      }
+    ],
+    "root_cause": "The alert coincided with expected scheduled work that completed cleanly and returned the measured signal toward baseline [TC-002], [TC-003], [TC-004], [TC-007]",
+    "causal_chain": [
+      "The abnormal signal was retrieved [TC-002].",
+      "Logs show work starting and completing without the reported failure condition [TC-003].",
+      "Configuration contains scheduling or maintenance evidence [TC-004]."
+    ],
+    "confidence": 0.76,
+    "confidence_rationale": "2 direct, 1 supporting, and 1 historical evidence items cited. Missing evidence reduces certainty.",
+    "missing_evidence": [
+      "No independent downstream SLA metric was retrieved."
+    ],
+    "supporting_citations": [
+      "TC-002",
+      "TC-003",
+      "TC-004",
+      "TC-007"
+    ],
+    "first_affected_component": "nightly-db-vacuum",
+    "severity_justification": "Direct evidence shows impact to the affected component [TC-002]. Downstream spread and SLA impact require confirmation.",
+    "grouped_alerts": [],
+    "approval_package": {
+      "recommended_remediation": "Investigate and validate: The alert coincided with expected scheduled work that completed cleanly and returned the measured signal toward baseline [TC-002], [TC-003], [TC-004], [TC-007]",
+      "risks": [
+        "Changing alert policy without validating downstream impact could hide a real incident."
+      ],
+      "impact_and_blast_radius": "No impact is asserted by the fallback beyond the retrieved records.",
+      "validation_steps": [
+        "Review the cited tool-call evidence and verify the relevant service metrics independently."
+      ],
+      "rollback_plan": "Any approved alert-policy change must have its prior configuration restored by a human operator.",
+      "human_action_required": "APPROVE"
+    }
+  },
+  "result": {
+    "scenario": "false_alarm_2.json",
+    "provenance": "author-authored held-out",
+    "verdict": "FALSE_ALARM",
+    "failure_class": "scheduled_or_false_alarm",
+    "runtime_seconds": 0.007223,
+    "tool_calls": 10,
+    "tokens": null
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "scenario_id": "false_alarm_1",
+  "alert": {
+    "signal_id": "SIG-FALSE_ALARM_1",
+    "service": "search-autocomplete-api",
+    "timestamp": "2026-12-18T10:00:00Z",
+    "description": "brief latency spike auto-recovered to healthy baseline"
+  },
+  "logs": [
+    {
+      "ts": "2026-12-18T09:59:58Z",
+      "service": "search-autocomplete-api",
+      "level": "INFO",
+      "message": "brief latency spike auto-recovered to healthy baseline"
+    }
+  ],
+  "configs": {
+    "repo": "search-autocomplete-api-repo",
+    "file": "config/autocomplete.yaml",
+    "search-autocomplete-api": {
+      "api_key": "sk_live_fake_falsealarm1XYZ",
+      "endpoint": "https://search-autocomplete-api.internal"
+    }
+  },
+  "git_commits": [
+    {
+      "repo": "search-autocomplete-api-repo",
+      "commit": "cfalsealarm1",
+      "timestamp": "2026-12-18T08:00:00Z",
+      "message": "refactor brief latency spike auto-recovered to healthy baseline",
+      "file": "config/autocomplete.yaml"
+    }
+  ],
+  "lineage": {
+    "search-autocomplete-api": {
+      "upstream": [
+        "search-autocomplete-api-source"
+      ],
+      "downstream": [
+        "search-autocomplete-api-consumer"
+      ]
+    }
+  },
+  "past_incidents": [],
+  "metrics": [
+    {
+      "service": "search-autocomplete-api",
+      "status": "healthy",
+      "recovered": true,
+      "error_rate": 0.001
+    }
+  ],
+  "run_history": [
+    {
+      "job": "search-autocomplete-api-job",
+      "status": "succeeded",
+      "timestamp": "2026-12-18T09:59:00Z",
+      "rows": 100,
+      "duration_seconds": 90
+    }
+  ],
+  "data_samples": {
+    "search-autocomplete-api-dataset": [
+      {
+        "sample": "ok",
+        "null_rate": 0
+      }
+    ]
+  },
+  "repo_files": {
+    "config/autocomplete.yaml": "service: search-autocomplete-api\\napi_key: sk_live_fake_falsealarm1XYZ\\n"
+  }
+}

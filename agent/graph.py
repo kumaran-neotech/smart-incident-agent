@@ -64,7 +64,7 @@ def _trace_payload(scenario: str, model: str, platform: ReadOnlyPlatformTools,
 def _fallback_package(platform: ReadOnlyPlatformTools) -> Dict[str, Any]:
     """Build a conservative result from masked, normalized tool evidence."""
     collected = {item.get("tool") for item in platform.evidence}
-    for tool_name in ("get_alert_context", "query_logs", "get_pipeline_config", "get_git_diff", "get_lineage", "search_past_incidents"):
+    for tool_name in ("get_alert_context", "query_logs", "get_pipeline_config", "get_git_diff", "get_lineage", "search_past_incidents", "get_metrics", "get_run_history", "get_data_sample"):
         if tool_name not in collected:
             getattr(platform, tool_name)()
             collected.add(tool_name)
@@ -163,7 +163,11 @@ def _fallback_package(platform: ReadOnlyPlatformTools) -> Dict[str, Any]:
         }
     elif verdict == "REAL_INCIDENT":
         result["approval_package"]["recommended_remediation"] += " No safe concrete file change could be derived automatically without verified repo/file paths."
-    contradictions = detect_contradictions(platform.evidence)
+    # Optional diagnostics (metrics, run history, samples) inform the report but
+    # must not turn a corroborated incident into a contradiction solely because
+    # a run-history row has a different lifecycle outcome.
+    contradiction_evidence = [item for item in platform.evidence if item.get("tool") not in {"get_metrics", "get_run_history", "get_data_sample"}]
+    contradictions = detect_contradictions(contradiction_evidence)
     metrics_record = evidence.get("get_metrics", {}).get("data")
     if verdict == "FALSE_ALARM" and metrics_record and metrics_record.get("available"):
         metric_items = metrics_record.get("items", [])

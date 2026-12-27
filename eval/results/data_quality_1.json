@@ -1,0 +1,74 @@
+{
+  "package": {
+    "is_real_incident": true,
+    "verdict": "REAL_INCIDENT",
+    "failure_domain": "data quality",
+    "severity": "HIGH",
+    "timeline": [
+      {
+        "timestamp": "2026-11-30T10:00:00Z",
+        "event": "national_id null rate spiked to 0.42 in sample",
+        "citation": "TC-002"
+      }
+    ],
+    "hypotheses_tested": [
+      {
+        "hypothesis": "Data quality degradation detected.",
+        "status": "CONFIRMED",
+        "evidence": "[TC-003]",
+        "hypothesis_id": "data_quality",
+        "supporting_evidence": [
+          "TC-003"
+        ],
+        "contradicting_evidence": [],
+        "falsification_check": "A data sample shows normal null, duplicate, and validation rates.",
+        "disproof_tool_call": "get_data_sample"
+      }
+    ],
+    "root_cause": "Data quality degradation detected. [TC-003]",
+    "causal_chain": [
+      "The alert reported the affected symptom [TC-002].",
+      "The matched playbook evidence supports the diagnosis [TC-003]."
+    ],
+    "confidence": 0.66,
+    "confidence_rationale": "2 direct, 0 supporting, and 0 historical evidence items cited. Missing evidence reduces certainty.",
+    "missing_evidence": [
+      "Downstream impact should be verified independently before remediation."
+    ],
+    "supporting_citations": [
+      "TC-003"
+    ],
+    "first_affected_component": "customer-kyc-pipeline",
+    "severity_justification": "Direct evidence shows impact to the affected component [TC-002]. Downstream spread and SLA impact require confirmation.",
+    "grouped_alerts": [],
+    "approval_package": {
+      "recommended_remediation": "Investigate and validate: Data quality degradation detected. [TC-003]",
+      "risks": [
+        "Changing alert policy without validating downstream impact could hide a real incident."
+      ],
+      "impact_and_blast_radius": "No impact is asserted by the fallback beyond the retrieved records.",
+      "validation_steps": [
+        "Review the cited tool-call evidence and verify the relevant service metrics independently."
+      ],
+      "rollback_plan": "Any approved alert-policy change must have its prior configuration restored by a human operator.",
+      "human_action_required": "SEND_BACK",
+      "proposed_changes": {
+        "target_repo": "customer-kyc-pipeline-repo",
+        "target_file": "quality/kyc_checks.py",
+        "proposed_diff": "--- a/quality/kyc_checks.py\\n+++ b/quality/kyc_checks.py\\n@@\\n+# PROPOSED \u2014 NOT APPLIED\\n+# Validate and implement the cited remediation manually.\\n",
+        "impacted_components": [
+          "data quality"
+        ]
+      }
+    }
+  },
+  "result": {
+    "scenario": "data_quality_1.json",
+    "provenance": "author-authored held-out",
+    "verdict": "REAL_INCIDENT",
+    "failure_class": "data_quality",
+    "runtime_seconds": 0.005336,
+    "tool_calls": 10,
+    "tokens": null
+  }
+}

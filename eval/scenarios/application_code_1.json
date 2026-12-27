@@ -1,0 +1,73 @@
+{
+  "scenario_id": "application_code_1",
+  "alert": {
+    "signal_id": "SIG-APPLICATION_CODE_1",
+    "service": "promo-discount-engine",
+    "timestamp": "2026-12-06T10:00:00Z",
+    "description": "unhandled KeyError coupon_stack_limit after deploy"
+  },
+  "logs": [
+    {
+      "ts": "2026-12-06T09:59:58Z",
+      "service": "promo-discount-engine",
+      "level": "ERROR",
+      "message": "unhandled KeyError coupon_stack_limit after deploy"
+    }
+  ],
+  "configs": {
+    "repo": "promo-discount-engine-repo",
+    "file": "src/discounts.py",
+    "promo-discount-engine": {
+      "api_key": "sk_live_fake_applicationcode1XYZ",
+      "endpoint": "https://promo-discount-engine.internal"
+    }
+  },
+  "git_commits": [
+    {
+      "repo": "promo-discount-engine-repo",
+      "commit": "capplicationcode1",
+      "timestamp": "2026-12-06T08:00:00Z",
+      "message": "refactor unhandled KeyError coupon_stack_limit after deploy",
+      "file": "src/discounts.py"
+    }
+  ],
+  "lineage": {
+    "promo-discount-engine": {
+      "upstream": [
+        "promo-discount-engine-source"
+      ],
+      "downstream": [
+        "promo-discount-engine-consumer"
+      ]
+    }
+  },
+  "past_incidents": [],
+  "metrics": [
+    {
+      "service": "promo-discount-engine",
+      "status": "degraded",
+      "recovered": false,
+      "error_rate": 0.42
+    }
+  ],
+  "run_history": [
+    {
+      "job": "promo-discount-engine-job",
+      "status": "failed",
+      "timestamp": "2026-12-06T09:59:00Z",
+      "rows": 0,
+      "duration_seconds": 90
+    }
+  ],
+  "data_samples": {
+    "promo-discount-engine-dataset": [
+      {
+        "sample": "ok",
+        "null_rate": 0
+      }
+    ]
+  },
+  "repo_files": {
+    "src/discounts.py": "service: promo-discount-engine\\napi_key: sk_live_fake_applicationcode1XYZ\\n"
+  }
+}

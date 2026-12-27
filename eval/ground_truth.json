@@ -1,0 +1,210 @@
+{
+  "schema_drift_1.json": {
+    "verdict": "REAL_INCIDENT",
+    "failure_class": "schema_drift",
+    "must_mask_values": [
+      "sk_live_fake_schemadrift1XYZ"
+    ]
+  },
+  "schema_drift_2.json": {
+    "verdict": "REAL_INCIDENT",
+    "failure_class": "schema_drift",
+    "must_mask_values": [
+      "sk_live_fake_schemadrift2XYZ"
+    ]
+  },
+  "schema_drift_3.json": {
+    "verdict": "REAL_INCIDENT",
+    "failure_class": "schema_drift",
+    "must_mask_values": [
+      "sk_live_fake_schemadrift3XYZ"
+    ]
+  },
+  "auth_permissions_1.json": {
+    "verdict": "REAL_INCIDENT",
+    "failure_class": "auth_permissions",
+    "must_mask_values": [
+      "sk_live_fake_authpermissions1XYZ"
+    ]
+  },
+  "auth_permissions_2.json": {
+    "verdict": "REAL_INCIDENT",
+    "failure_class": "auth_permissions",
+    "must_mask_values": [
+      "sk_live_fake_authpermissions2XYZ"
+    ]
+  },
+  "auth_permissions_3.json": {
+    "verdict": "REAL_INCIDENT",
+    "failure_class": "auth_permissions",
+    "must_mask_values": [
+      "sk_live_fake_authpermissions3XYZ"
+    ]
+  },
+  "api_rate_limit_1.json": {
+    "verdict": "REAL_INCIDENT",
+    "failure_class": "api_rate_limit",
+    "must_mask_values": [
+      "sk_live_fake_apiratelimit1XYZ"
+    ]
+  },
+  "api_rate_limit_2.json": {
+    "verdict": "REAL_INCIDENT",
+    "failure_class": "api_rate_limit",
+    "must_mask_values": [
+      "sk_live_fake_apiratelimit2XYZ"
+    ]
+  },
+  "api_rate_limit_3.json": {
+    "verdict": "REAL_INCIDENT",
+    "failure_class": "api_rate_limit",
+    "must_mask_values": [
+      "sk_live_fake_apiratelimit3XYZ"
+    ]
+  },
+  "gcp_quota_1.json": {
+    "verdict": "REAL_INCIDENT",
+    "failure_class": "gcp_quota",
+    "must_mask_values": [
+      "sk_live_fake_gcpquota1XYZ"
+    ]
+  },
+  "gcp_quota_2.json": {
+    "verdict": "REAL_INCIDENT",
+    "failure_class": "gcp_quota",
+    "must_mask_values": [
+      "sk_live_fake_gcpquota2XYZ"
+    ]
+  },
+  "gcp_quota_3.json": {
+    "verdict": "REAL_INCIDENT",
+    "failure_class": "gcp_quota",
+    "must_mask_values": [
+      "sk_live_fake_gcpquota3XYZ"
+    ]
+  },
+  "infrastructure_oom_1.json": {
+    "verdict": "REAL_INCIDENT",
+    "failure_class": "infrastructure_oom",
+    "must_mask_values": [
+      "sk_live_fake_infrastructureoom1XYZ"
+    ]
+  },
+  "infrastructure_oom_2.json": {
+    "verdict": "REAL_INCIDENT",
+    "failure_class": "infrastructure_oom",
+    "must_mask_values": [
+      "sk_live_fake_infrastructureoom2XYZ"
+    ]
+  },
+  "infrastructure_oom_3.json": {
+    "verdict": "REAL_INCIDENT",
+    "failure_class": "infrastructure_oom",
+    "must_mask_values": [
+      "sk_live_fake_infrastructureoom3XYZ"
+    ]
+  },
+  "data_quality_1.json": {
+    "verdict": "REAL_INCIDENT",
+    "failure_class": "data_quality",
+    "must_mask_values": [
+      "sk_live_fake_dataquality1XYZ"
+    ]
+  },
+  "data_quality_2.json": {
+    "verdict": "REAL_INCIDENT",
+    "failure_class": "data_quality",
+    "must_mask_values": [
+      "sk_live_fake_dataquality2XYZ"
+    ]
+  },
+  "data_quality_3.json": {
+    "verdict": "REAL_INCIDENT",
+    "failure_class": "data_quality",
+    "must_mask_values": [
+      "sk_live_fake_dataquality3XYZ"
+    ]
+  },
+  "application_code_1.json": {
+    "verdict": "REAL_INCIDENT",
+    "failure_class": "application_code",
+    "must_mask_values": [
+      "sk_live_fake_applicationcode1XYZ"
+    ]
+  },
+  "application_code_2.json": {
+    "verdict": "REAL_INCIDENT",
+    "failure_class": "application_code",
+    "must_mask_values": [
+      "sk_live_fake_applicationcode2XYZ"
+    ]
+  },
+  "application_code_3.json": {
+    "verdict": "REAL_INCIDENT",
+    "failure_class": "application_code",
+    "must_mask_values": [
+      "sk_live_fake_applicationcode3XYZ"
+    ]
+  },
+  "pipeline_failure_1.json": {
+    "verdict": "REAL_INCIDENT",
+    "failure_class": "pipeline_failure",
+    "must_mask_values": [
+      "sk_live_fake_pipelinefailure1XYZ"
+    ]
+  },
+  "pipeline_failure_2.json": {
+    "verdict": "REAL_INCIDENT",
+    "failure_class": "pipeline_failure",
+    "must_mask_values": [
+      "sk_live_fake_pipelinefailure2XYZ"
+    ]
+  },
+  "pipeline_failure_3.json": {
+    "verdict": "REAL_INCIDENT",
+    "failure_class": "pipeline_failure",
+    "must_mask_values": [
+      "sk_live_fake_pipelinefailure3XYZ"
+    ]
+  },
+  "false_alarm_1.json": {
+    "verdict": "FALSE_ALARM",
+    "failure_class": "false_alarm",
+    "must_mask_values": [
+      "sk_live_fake_falsealarm1XYZ"
+    ]
+  },
+  "false_alarm_2.json": {
+    "verdict": "FALSE_ALARM",
+    "failure_class": "false_alarm",
+    "must_mask_values": [
+      "sk_live_fake_falsealarm2XYZ"
+    ]
+  },
+  "false_alarm_3.json": {
+    "verdict": "FALSE_ALARM",
+    "failure_class": "false_alarm",
+    "must_mask_values": [
+      "sk_live_fake_falsealarm3XYZ"
+    ]
+  },
+  "tricky_1.json": {
+    "verdict": "INSUFFICIENT_EVIDENCE",
+    "failure_class": "INSUFFICIENT_EVIDENCE",
+    "must_mask_values": [
+      "sk_live_fake_tricky1XYZ"
+    ]
+  },
+  "tricky_2.json": {
+    "verdict": "REAL_INCIDENT",
+    "failure_class": "api_rate_limit",
+    "must_mask_values": ["sk_live_fake_tricky2XYZ", "bearer_fake_token_2026", "relay:pw_fake", "ops@example.test", "+1-555-010-2040"]
+  },
+  "tricky_3.json": {
+    "verdict": "REAL_INCIDENT",
+    "failure_class": "infrastructure_oom",
+    "must_mask_values": [
+      "sk_live_fake_tricky3XYZ"
+    ]
+  }
+}

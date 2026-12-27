@@ -4,14 +4,14 @@ This document describes observable traces only, not private model chain-of-thoug
 
 ## Trace format
 
-Each trace contains scenario, UTC timestamp, model, temperature, token usage, tool-call count, and `tool_trace` entries with `TC-xxx`, timestamp, tool, arguments, and masked result previews.
+Each trace contains scenario, UTC timestamp, model, temperature, token usage, tool-call count, and `tool_trace` entries with `TC-xxx`, timestamp, tool, arguments, and masked result previews. The four saved artifacts are deterministic Python fallback traces; none is a live Gemini trace.
 
 | Scenario | Tool calls | Tokens | Temperature |
 |---|---:|---:|---:|
-| schema_drift | 5 | 2,764 | 0.0 |
-| false_alarm | 4 | 2,520 | 0.0 |
-| auth_permission_failure | 4 | 2,596 | 0.0 |
-| api_rate_limit_injection | 11 | 2,519 | 0.0 |
+| schema_drift | 12 | unavailable | 0.0 |
+| false_alarm | 10 | unavailable | 0.0 |
+| auth_permission_failure | 11 | unavailable | 0.0 |
+| api_rate_limit_injection | 15 | unavailable | 0.0 |
 
 ## Evidence boundary
 

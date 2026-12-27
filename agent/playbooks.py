@@ -82,7 +82,11 @@ class PlaybookRegistry:
 def _schema(records: Sequence[EvidenceRecord]) -> List[CandidateHypothesis]:
     text = _text(records)
     missing = re.search(r"(?:column|field) ['\"]([^'\"]+)['\"] not found", text)
-    if not missing or not re.search(r"(?:select|config|expects|transformation)", text):
+    if not missing and not re.search(r"(?:rename|renamed|schema|contract)", text):
+        return []
+    if not missing:
+        missing = re.search(r"(?:column|field)\s+['\"]?([A-Za-z_][A-Za-z0-9_]*)", text)
+    if not re.search(r"(?:select|config|expects|transformation|rename|renamed)", text):
         return []
     log_ids = _ids(records, {"query_logs"})
     support_ids = _ids(records, {"get_pipeline_config", "get_git_diff", "get_lineage"})
@@ -106,7 +110,7 @@ def _false_alarm(records: Sequence[EvidenceRecord]) -> List[CandidateHypothesis]
     if structured_failure:
         return []
     structured_success = any(isinstance(e, dict) and str(e.get("job_state", e.get("status", ""))).lower() in {"succeeded", "completed"} for e in entries)
-    if not (structured_success or ("starting" in text and ("completed" in text or "baseline" in text))) or not re.search(r"maintenance|schedule", text):
+    if not (structured_success or (("starting" in text or "maintenance" in text) and ("completed" in text or "baseline" in text))) or not re.search(r"maintenance|schedule", text):
         return []
     log_ids = _ids(records, {"query_logs"})
     config_ids = _ids(records, {"get_pipeline_config"})

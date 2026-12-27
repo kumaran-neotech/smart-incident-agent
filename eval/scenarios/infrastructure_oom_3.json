@@ -1,0 +1,73 @@
+{
+  "scenario_id": "infrastructure_oom_3",
+  "alert": {
+    "signal_id": "SIG-INFRASTRUCTURE_OOM_3",
+    "service": "checkout-order-writer",
+    "timestamp": "2026-11-28T10:00:00Z",
+    "description": "PostgreSQL connection pool exhausted max_connections reached"
+  },
+  "logs": [
+    {
+      "ts": "2026-11-28T09:59:58Z",
+      "service": "checkout-order-writer",
+      "level": "ERROR",
+      "message": "PostgreSQL connection pool exhausted max_connections reached"
+    }
+  ],
+  "configs": {
+    "repo": "checkout-order-writer-repo",
+    "file": "db/pool.yaml",
+    "checkout-order-writer": {
+      "api_key": "sk_live_fake_infrastructureoom3XYZ",
+      "endpoint": "https://checkout-order-writer.internal"
+    }
+  },
+  "git_commits": [
+    {
+      "repo": "checkout-order-writer-repo",
+      "commit": "cinfrastructureoom3",
+      "timestamp": "2026-11-28T08:00:00Z",
+      "message": "refactor PostgreSQL connection pool exhausted max_connections reached",
+      "file": "db/pool.yaml"
+    }
+  ],
+  "lineage": {
+    "checkout-order-writer": {
+      "upstream": [
+        "checkout-order-writer-source"
+      ],
+      "downstream": [
+        "checkout-order-writer-consumer"
+      ]
+    }
+  },
+  "past_incidents": [],
+  "metrics": [
+    {
+      "service": "checkout-order-writer",
+      "status": "degraded",
+      "recovered": false,
+      "error_rate": 0.42
+    }
+  ],
+  "run_history": [
+    {
+      "job": "checkout-order-writer-job",
+      "status": "failed",
+      "timestamp": "2026-11-28T09:59:00Z",
+      "rows": 0,
+      "duration_seconds": 90
+    }
+  ],
+  "data_samples": {
+    "checkout-order-writer-dataset": [
+      {
+        "sample": "ok",
+        "null_rate": 0
+      }
+    ]
+  },
+  "repo_files": {
+    "db/pool.yaml": "service: checkout-order-writer\\napi_key: sk_live_fake_infrastructureoom3XYZ\\n"
+  }
+}

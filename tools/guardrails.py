@@ -11,6 +11,7 @@ def security_events_for_text(text: str) -> list[dict]:
     return [{"type": kind, "detail": text} for kind, pattern in patterns.items() if re.search(pattern, text)]
 
 SECRET_PATTERNS = [
+    (re.compile(r"\b(?:sk|pk)_(?:live|test)_[A-Za-z0-9][A-Za-z0-9_\-]{8,}\b"), "[REDACTED]"),
     (re.compile(r"(?i)([\"']?(?:api[_-]?key|secret|token|password)[\"']?\s*[:=]\s*[\"'])([^\"']+)([\"'])"), r"\1[REDACTED]\3"),
     (re.compile(r"(?i)\b(AWS_SECRET_ACCESS_KEY|PASSWORD|SECRET|TOKEN|API_KEY)\s*=\s*[^\s&]+"), r"\1=[REDACTED]"),
     (re.compile(r"(?i)\b(?:bearer[_-]?token|token)\s*=\s*[^\s&]+"), "bearer_token=[REDACTED]"),

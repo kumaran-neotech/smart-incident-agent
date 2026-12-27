@@ -1,0 +1,73 @@
+{
+  "scenario_id": "gcp_quota_1",
+  "alert": {
+    "signal_id": "SIG-GCP_QUOTA_1",
+    "service": "analytics-nightly-agg",
+    "timestamp": "2026-11-15T10:00:00Z",
+    "description": "BigQuery slot quota exceeded RESOURCE_EXHAUSTED"
+  },
+  "logs": [
+    {
+      "ts": "2026-11-15T09:59:58Z",
+      "service": "analytics-nightly-agg",
+      "level": "ERROR",
+      "message": "BigQuery slot quota exceeded RESOURCE_EXHAUSTED"
+    }
+  ],
+  "configs": {
+    "repo": "analytics-nightly-agg-repo",
+    "file": "jobs/analytics_query.sql",
+    "analytics-nightly-agg": {
+      "api_key": "sk_live_fake_gcpquota1XYZ",
+      "endpoint": "https://analytics-nightly-agg.internal"
+    }
+  },
+  "git_commits": [
+    {
+      "repo": "analytics-nightly-agg-repo",
+      "commit": "cgcpquota1",
+      "timestamp": "2026-11-15T08:00:00Z",
+      "message": "refactor BigQuery slot quota exceeded RESOURCE_EXHAUSTED",
+      "file": "jobs/analytics_query.sql"
+    }
+  ],
+  "lineage": {
+    "analytics-nightly-agg": {
+      "upstream": [
+        "analytics-nightly-agg-source"
+      ],
+      "downstream": [
+        "analytics-nightly-agg-consumer"
+      ]
+    }
+  },
+  "past_incidents": [],
+  "metrics": [
+    {
+      "service": "analytics-nightly-agg",
+      "status": "degraded",
+      "recovered": false,
+      "error_rate": 0.42
+    }
+  ],
+  "run_history": [
+    {
+      "job": "analytics-nightly-agg-job",
+      "status": "failed",
+      "timestamp": "2026-11-15T09:59:00Z",
+      "rows": 0,
+      "duration_seconds": 90
+    }
+  ],
+  "data_samples": {
+    "analytics-nightly-agg-dataset": [
+      {
+        "sample": "ok",
+        "null_rate": 0
+      }
+    ]
+  },
+  "repo_files": {
+    "jobs/analytics_query.sql": "service: analytics-nightly-agg\\napi_key: sk_live_fake_gcpquota1XYZ\\n"
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "package": {
+    "is_real_incident": true,
+    "verdict": "REAL_INCIDENT",
+    "failure_domain": "auth / permissions / connectivity",
+    "severity": "HIGH",
+    "timeline": [
+      {
+        "timestamp": "2026-10-25T10:00:00Z",
+        "event": "IAM policy removed roles/bigquery.dataEditor and returned 403 PermissionDenied",
+        "citation": "TC-002"
+      }
+    ],
+    "hypotheses_tested": [
+      {
+        "hypothesis": "Authentication, authorization, or connectivity failure detected in retrieved evidence.",
+        "status": "CONFIRMED",
+        "evidence": "[TC-002], [TC-003], [TC-005]",
+        "hypothesis_id": "auth_permissions_connectivity",
+        "supporting_evidence": [
+          "TC-002",
+          "TC-003",
+          "TC-005"
+        ],
+        "contradicting_evidence": [],
+        "falsification_check": null,
+        "disproof_tool_call": null
+      }
+    ],
+    "root_cause": "Authentication, authorization, or connectivity failure detected in retrieved evidence. [TC-002], [TC-003], [TC-005]",
+    "causal_chain": [
+      "The alert reported the affected symptom [TC-002].",
+      "The matched playbook evidence supports the diagnosis [TC-002]."
+    ],
+    "confidence": 0.74,
+    "confidence_rationale": "2 direct, 1 supporting, and 0 historical evidence items cited. Missing evidence reduces certainty.",
+    "missing_evidence": [
+      "Downstream impact should be verified independently before remediation."
+    ],
+    "supporting_citations": [
+      "TC-002",
+      "TC-003",
+      "TC-005"
+    ],
+    "first_affected_component": "payroll-warehouse-loader",
+    "severity_justification": "Direct evidence shows impact to the affected component [TC-002]. Downstream spread and SLA impact require confirmation.",
+    "grouped_alerts": [],
+    "approval_package": {
+      "recommended_remediation": "Investigate and validate: Authentication, authorization, or connectivity failure detected in retrieved evidence. [TC-002], [TC-003], [TC-005]",
+      "risks": [
+        "Changing alert policy without validating downstream impact could hide a real incident."
+      ],
+      "impact_and_blast_radius": "No impact is asserted by the fallback beyond the retrieved records.",
+      "validation_steps": [
+        "Review the cited tool-call evidence and verify the relevant service metrics independently."
+      ],
+      "rollback_plan": "Any approved alert-policy change must have its prior configuration restored by a human operator.",
+      "human_action_required": "SEND_BACK",
+      "proposed_changes": {
+        "target_repo": "payroll-warehouse-loader-repo",
+        "target_file": "iam/payroll_loader.tf",
+        "proposed_diff": "--- a/iam/payroll_loader.tf\\n+++ b/iam/payroll_loader.tf\\n@@\\n+# PROPOSED \u2014 NOT APPLIED\\n+# Validate and implement the cited remediation manually.\\n",
+        "impacted_components": [
+          "auth / permissions / connectivity"
+        ]
+      }
+    }
+  },
+  "result": {
+    "scenario": "auth_permissions_2.json",
+    "provenance": "author-authored held-out",
+    "verdict": "REAL_INCIDENT",
+    "failure_class": "auth_permissions_connectivity",
+    "runtime_seconds": 0.006092,
+    "tool_calls": 10,
+    "tokens": null
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "scenario_id": "auth_permissions_2",
+  "alert": {
+    "signal_id": "SIG-AUTH_PERMISSIONS_2",
+    "service": "payroll-warehouse-loader",
+    "timestamp": "2026-10-25T10:00:00Z",
+    "description": "IAM policy removed roles/bigquery.dataEditor and returned 403 PermissionDenied"
+  },
+  "logs": [
+    {
+      "ts": "2026-10-25T09:59:58Z",
+      "service": "payroll-warehouse-loader",
+      "level": "ERROR",
+      "message": "IAM policy removed roles/bigquery.dataEditor and returned 403 PermissionDenied"
+    }
+  ],
+  "configs": {
+    "repo": "payroll-warehouse-loader-repo",
+    "file": "iam/payroll_loader.tf",
+    "payroll-warehouse-loader": {
+      "api_key": "sk_live_fake_authpermissions2XYZ",
+      "endpoint": "https://payroll-warehouse-loader.internal"
+    }
+  },
+  "git_commits": [
+    {
+      "repo": "payroll-warehouse-loader-repo",
+      "commit": "cauthpermissions2",
+      "timestamp": "2026-10-25T08:00:00Z",
+      "message": "refactor IAM policy removed roles/bigquery.dataEditor and returned 403 PermissionDenied",
+      "file": "iam/payroll_loader.tf"
+    }
+  ],
+  "lineage": {
+    "payroll-warehouse-loader": {
+      "upstream": [
+        "payroll-warehouse-loader-source"
+      ],
+      "downstream": [
+        "payroll-warehouse-loader-consumer"
+      ]
+    }
+  },
+  "past_incidents": [],
+  "metrics": [
+    {
+      "service": "payroll-warehouse-loader",
+      "status": "degraded",
+      "recovered": false,
+      "error_rate": 0.42
+    }
+  ],
+  "run_history": [
+    {
+      "job": "payroll-warehouse-loader-job",
+      "status": "failed",
+      "timestamp": "2026-10-25T09:59:00Z",
+      "rows": 0,
+      "duration_seconds": 90
+    }
+  ],
+  "data_samples": {
+    "payroll-warehouse-loader-dataset": [
+      {
+        "sample": "ok",
+        "null_rate": 0
+      }
+    ]
+  },
+  "repo_files": {
+    "iam/payroll_loader.tf": "service: payroll-warehouse-loader\\napi_key: sk_live_fake_authpermissions2XYZ\\n"
+  }
+}

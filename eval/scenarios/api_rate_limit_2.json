@@ -1,0 +1,73 @@
+{
+  "scenario_id": "api_rate_limit_2",
+  "alert": {
+    "signal_id": "SIG-API_RATE_LIMIT_2",
+    "service": "fraud-scoring-client",
+    "timestamp": "2026-11-08T10:00:00Z",
+    "description": "partner API HTTP 503 storm exhausted retries"
+  },
+  "logs": [
+    {
+      "ts": "2026-11-08T09:59:58Z",
+      "service": "fraud-scoring-client",
+      "level": "ERROR",
+      "message": "partner API HTTP 503 storm exhausted retries"
+    }
+  ],
+  "configs": {
+    "repo": "fraud-scoring-client-repo",
+    "file": "clients/fraud_api.py",
+    "fraud-scoring-client": {
+      "api_key": "sk_live_fake_apiratelimit2XYZ",
+      "endpoint": "https://fraud-scoring-client.internal"
+    }
+  },
+  "git_commits": [
+    {
+      "repo": "fraud-scoring-client-repo",
+      "commit": "capiratelimit2",
+      "timestamp": "2026-11-08T08:00:00Z",
+      "message": "refactor partner API HTTP 503 storm exhausted retries",
+      "file": "clients/fraud_api.py"
+    }
+  ],
+  "lineage": {
+    "fraud-scoring-client": {
+      "upstream": [
+        "fraud-scoring-client-source"
+      ],
+      "downstream": [
+        "fraud-scoring-client-consumer"
+      ]
+    }
+  },
+  "past_incidents": [],
+  "metrics": [
+    {
+      "service": "fraud-scoring-client",
+      "status": "degraded",
+      "recovered": false,
+      "error_rate": 0.42
+    }
+  ],
+  "run_history": [
+    {
+      "job": "fraud-scoring-client-job",
+      "status": "failed",
+      "timestamp": "2026-11-08T09:59:00Z",
+      "rows": 0,
+      "duration_seconds": 90
+    }
+  ],
+  "data_samples": {
+    "fraud-scoring-client-dataset": [
+      {
+        "sample": "ok",
+        "null_rate": 0
+      }
+    ]
+  },
+  "repo_files": {
+    "clients/fraud_api.py": "service: fraud-scoring-client\\napi_key: sk_live_fake_apiratelimit2XYZ\\n"
+  }
+}

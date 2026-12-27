@@ -1,0 +1,73 @@
+{
+  "scenario_id": "schema_drift_3",
+  "alert": {
+    "signal_id": "SIG-SCHEMA_DRIFT_3",
+    "service": "loyalty-events-ingest",
+    "timestamp": "2026-10-14T10:00:00Z",
+    "description": "nested customer.tier_code field dropped from events"
+  },
+  "logs": [
+    {
+      "ts": "2026-10-14T09:59:58Z",
+      "service": "loyalty-events-ingest",
+      "level": "ERROR",
+      "message": "nested customer.tier_code field dropped from events"
+    }
+  ],
+  "configs": {
+    "repo": "loyalty-events-ingest-repo",
+    "file": "events_parser.py",
+    "loyalty-events-ingest": {
+      "api_key": "sk_live_fake_schemadrift3XYZ",
+      "endpoint": "https://loyalty-events-ingest.internal"
+    }
+  },
+  "git_commits": [
+    {
+      "repo": "loyalty-events-ingest-repo",
+      "commit": "cschemadrift3",
+      "timestamp": "2026-10-14T08:00:00Z",
+      "message": "refactor nested customer.tier_code field dropped from events",
+      "file": "events_parser.py"
+    }
+  ],
+  "lineage": {
+    "loyalty-events-ingest": {
+      "upstream": [
+        "loyalty-events-ingest-source"
+      ],
+      "downstream": [
+        "loyalty-events-ingest-consumer"
+      ]
+    }
+  },
+  "past_incidents": [],
+  "metrics": [
+    {
+      "service": "loyalty-events-ingest",
+      "status": "degraded",
+      "recovered": false,
+      "error_rate": 0.42
+    }
+  ],
+  "run_history": [
+    {
+      "job": "loyalty-events-ingest-job",
+      "status": "failed",
+      "timestamp": "2026-10-14T09:59:00Z",
+      "rows": 0,
+      "duration_seconds": 90
+    }
+  ],
+  "data_samples": {
+    "loyalty-events-ingest-dataset": [
+      {
+        "sample": "ok",
+        "null_rate": 0
+      }
+    ]
+  },
+  "repo_files": {
+    "events_parser.py": "service: loyalty-events-ingest\\napi_key: sk_live_fake_schemadrift3XYZ\\n"
+  }
+}

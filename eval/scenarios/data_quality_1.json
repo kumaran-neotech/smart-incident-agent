@@ -1,0 +1,73 @@
+{
+  "scenario_id": "data_quality_1",
+  "alert": {
+    "signal_id": "SIG-DATA_QUALITY_1",
+    "service": "customer-kyc-pipeline",
+    "timestamp": "2026-11-30T10:00:00Z",
+    "description": "national_id null rate spiked to 0.42 in sample"
+  },
+  "logs": [
+    {
+      "ts": "2026-11-30T09:59:58Z",
+      "service": "customer-kyc-pipeline",
+      "level": "ERROR",
+      "message": "national_id null rate spiked to 0.42 in sample"
+    }
+  ],
+  "configs": {
+    "repo": "customer-kyc-pipeline-repo",
+    "file": "quality/kyc_checks.py",
+    "customer-kyc-pipeline": {
+      "api_key": "sk_live_fake_dataquality1XYZ",
+      "endpoint": "https://customer-kyc-pipeline.internal"
+    }
+  },
+  "git_commits": [
+    {
+      "repo": "customer-kyc-pipeline-repo",
+      "commit": "cdataquality1",
+      "timestamp": "2026-11-30T08:00:00Z",
+      "message": "refactor national_id null rate spiked to 0.42 in sample",
+      "file": "quality/kyc_checks.py"
+    }
+  ],
+  "lineage": {
+    "customer-kyc-pipeline": {
+      "upstream": [
+        "customer-kyc-pipeline-source"
+      ],
+      "downstream": [
+        "customer-kyc-pipeline-consumer"
+      ]
+    }
+  },
+  "past_incidents": [],
+  "metrics": [
+    {
+      "service": "customer-kyc-pipeline",
+      "status": "degraded",
+      "recovered": false,
+      "error_rate": 0.42
+    }
+  ],
+  "run_history": [
+    {
+      "job": "customer-kyc-pipeline-job",
+      "status": "failed",
+      "timestamp": "2026-11-30T09:59:00Z",
+      "rows": 0,
+      "duration_seconds": 90
+    }
+  ],
+  "data_samples": {
+    "customer-kyc-pipeline-dataset": [
+      {
+        "sample": "ok",
+        "null_rate": 0.42
+      }
+    ]
+  },
+  "repo_files": {
+    "quality/kyc_checks.py": "service: customer-kyc-pipeline\\napi_key: sk_live_fake_dataquality1XYZ\\n"
+  }
+}

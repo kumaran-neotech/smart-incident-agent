@@ -1,0 +1,73 @@
+{
+  "scenario_id": "schema_drift_1",
+  "alert": {
+    "signal_id": "SIG-SCHEMA_DRIFT_1",
+    "service": "billing-invoice-etl",
+    "timestamp": "2026-10-03T10:00:00Z",
+    "description": "renamed column unit_price_usd to unit_price_minor in invoice_lines.sql"
+  },
+  "logs": [
+    {
+      "ts": "2026-10-03T09:59:58Z",
+      "service": "billing-invoice-etl",
+      "level": "ERROR",
+      "message": "renamed column unit_price_usd to unit_price_minor in invoice_lines.sql"
+    }
+  ],
+  "configs": {
+    "repo": "billing-invoice-etl-repo",
+    "file": "invoice_lines.sql",
+    "billing-invoice-etl": {
+      "api_key": "sk_live_fake_schemadrift1XYZ",
+      "endpoint": "https://billing-invoice-etl.internal"
+    }
+  },
+  "git_commits": [
+    {
+      "repo": "billing-invoice-etl-repo",
+      "commit": "cschemadrift1",
+      "timestamp": "2026-10-03T08:00:00Z",
+      "message": "refactor renamed column unit_price_usd to unit_price_minor in invoice_lines.sql",
+      "file": "invoice_lines.sql"
+    }
+  ],
+  "lineage": {
+    "billing-invoice-etl": {
+      "upstream": [
+        "billing-invoice-etl-source"
+      ],
+      "downstream": [
+        "billing-invoice-etl-consumer"
+      ]
+    }
+  },
+  "past_incidents": [],
+  "metrics": [
+    {
+      "service": "billing-invoice-etl",
+      "status": "degraded",
+      "recovered": false,
+      "error_rate": 0.42
+    }
+  ],
+  "run_history": [
+    {
+      "job": "billing-invoice-etl-job",
+      "status": "failed",
+      "timestamp": "2026-10-03T09:59:00Z",
+      "rows": 0,
+      "duration_seconds": 90
+    }
+  ],
+  "data_samples": {
+    "billing-invoice-etl-dataset": [
+      {
+        "sample": "ok",
+        "null_rate": 0
+      }
+    ]
+  },
+  "repo_files": {
+    "invoice_lines.sql": "service: billing-invoice-etl\\napi_key: sk_live_fake_schemadrift1XYZ\\n"
+  }
+}

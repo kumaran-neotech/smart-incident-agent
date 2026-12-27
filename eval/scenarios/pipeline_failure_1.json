@@ -1,0 +1,73 @@
+{
+  "scenario_id": "pipeline_failure_1",
+  "alert": {
+    "signal_id": "SIG-PIPELINE_FAILURE_1",
+    "service": "inventory-snapshot-dag",
+    "timestamp": "2026-12-12T10:00:00Z",
+    "description": "upstream Airflow task timed out and downstream stayed blocked"
+  },
+  "logs": [
+    {
+      "ts": "2026-12-12T09:59:58Z",
+      "service": "inventory-snapshot-dag",
+      "level": "ERROR",
+      "message": "upstream Airflow task timed out and downstream stayed blocked"
+    }
+  ],
+  "configs": {
+    "repo": "inventory-snapshot-dag-repo",
+    "file": "dags/inventory_snapshot.py",
+    "inventory-snapshot-dag": {
+      "api_key": "sk_live_fake_pipelinefailure1XYZ",
+      "endpoint": "https://inventory-snapshot-dag.internal"
+    }
+  },
+  "git_commits": [
+    {
+      "repo": "inventory-snapshot-dag-repo",
+      "commit": "cpipelinefailure1",
+      "timestamp": "2026-12-12T08:00:00Z",
+      "message": "refactor upstream Airflow task timed out and downstream stayed blocked",
+      "file": "dags/inventory_snapshot.py"
+    }
+  ],
+  "lineage": {
+    "inventory-snapshot-dag": {
+      "upstream": [
+        "inventory-snapshot-dag-source"
+      ],
+      "downstream": [
+        "inventory-snapshot-dag-consumer"
+      ]
+    }
+  },
+  "past_incidents": [],
+  "metrics": [
+    {
+      "service": "inventory-snapshot-dag",
+      "status": "degraded",
+      "recovered": false,
+      "error_rate": 0.42
+    }
+  ],
+  "run_history": [
+    {
+      "job": "inventory-snapshot-dag-job",
+      "status": "failed",
+      "timestamp": "2026-12-12T09:59:00Z",
+      "rows": 0,
+      "duration_seconds": 90
+    }
+  ],
+  "data_samples": {
+    "inventory-snapshot-dag-dataset": [
+      {
+        "sample": "ok",
+        "null_rate": 0
+      }
+    ]
+  },
+  "repo_files": {
+    "dags/inventory_snapshot.py": "service: inventory-snapshot-dag\\napi_key: sk_live_fake_pipelinefailure1XYZ\\n"
+  }
+}

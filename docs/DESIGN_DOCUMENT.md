@@ -43,7 +43,7 @@ Runs use `seed=0`, `temperature=0.0`, and accept `max_tool_calls` and `timeout_s
 
 ## Security and human control
 
-`tools.guardrails` masks common secrets, bearer tokens, passwords, API keys, and email addresses. External logs and commits are wrapped as untrusted data. Hostile instruction-like log text is flagged and cannot select a false-alarm diagnosis. Citation validation ensures claims refer to recorded evidence; historical evidence cannot independently confirm a root cause.
+`tools.guardrails` masks common secrets, bearer headers, Stripe-style tokens, passwords, API keys, database URLs, AWS keys, PEM blocks, phone numbers, and email addresses. External logs and commits are wrapped as untrusted data. Hostile instruction-like log text is flagged and cannot select a false-alarm diagnosis. Quote verification checks excerpts against masked tool output, and a metric gate permits `FALSE_ALARM` only when recovery is structured and no active failure remains. Security events record blocked paths, mutations, prompt injections, and tool-limit events.
 
 The system is advisory and read-only. Remediation is rendered as `PROPOSED — NOT APPLIED`; a human must approve, reject, or send back the package. No infrastructure, configuration, code, or data mutation tool exists.
 

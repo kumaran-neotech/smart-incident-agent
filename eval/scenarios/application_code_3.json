@@ -1,0 +1,73 @@
+{
+  "scenario_id": "application_code_3",
+  "alert": {
+    "signal_id": "SIG-APPLICATION_CODE_3",
+    "service": "webhook-signer-api",
+    "timestamp": "2026-12-10T10:00:00Z",
+    "description": "ValueError parsing blank SIGNING_TTL_SECONDS env var"
+  },
+  "logs": [
+    {
+      "ts": "2026-12-10T09:59:58Z",
+      "service": "webhook-signer-api",
+      "level": "ERROR",
+      "message": "ValueError parsing blank SIGNING_TTL_SECONDS env var"
+    }
+  ],
+  "configs": {
+    "repo": "webhook-signer-api-repo",
+    "file": "src/config.py",
+    "webhook-signer-api": {
+      "api_key": "sk_live_fake_applicationcode3XYZ",
+      "endpoint": "https://webhook-signer-api.internal"
+    }
+  },
+  "git_commits": [
+    {
+      "repo": "webhook-signer-api-repo",
+      "commit": "capplicationcode3",
+      "timestamp": "2026-12-10T08:00:00Z",
+      "message": "refactor ValueError parsing blank SIGNING_TTL_SECONDS env var",
+      "file": "src/config.py"
+    }
+  ],
+  "lineage": {
+    "webhook-signer-api": {
+      "upstream": [
+        "webhook-signer-api-source"
+      ],
+      "downstream": [
+        "webhook-signer-api-consumer"
+      ]
+    }
+  },
+  "past_incidents": [],
+  "metrics": [
+    {
+      "service": "webhook-signer-api",
+      "status": "degraded",
+      "recovered": false,
+      "error_rate": 0.42
+    }
+  ],
+  "run_history": [
+    {
+      "job": "webhook-signer-api-job",
+      "status": "failed",
+      "timestamp": "2026-12-10T09:59:00Z",
+      "rows": 0,
+      "duration_seconds": 90
+    }
+  ],
+  "data_samples": {
+    "webhook-signer-api-dataset": [
+      {
+        "sample": "ok",
+        "null_rate": 0
+      }
+    ]
+  },
+  "repo_files": {
+    "src/config.py": "service: webhook-signer-api\\napi_key: sk_live_fake_applicationcode3XYZ\\n"
+  }
+}

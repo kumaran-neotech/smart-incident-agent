@@ -1,0 +1,73 @@
+{
+  "scenario_id": "auth_permissions_1",
+  "alert": {
+    "signal_id": "SIG-AUTH_PERMISSIONS_1",
+    "service": "partner-edi-gateway",
+    "timestamp": "2026-10-19T10:00:00Z",
+    "description": "expired TLS certificate and OAuth token returned HTTP 401 unauthorized"
+  },
+  "logs": [
+    {
+      "ts": "2026-10-19T09:59:58Z",
+      "service": "partner-edi-gateway",
+      "level": "ERROR",
+      "message": "expired TLS certificate and OAuth token returned HTTP 401 unauthorized"
+    }
+  ],
+  "configs": {
+    "repo": "partner-edi-gateway-repo",
+    "file": "gateway/auth.py",
+    "partner-edi-gateway": {
+      "api_key": "sk_live_fake_authpermissions1XYZ",
+      "endpoint": "https://partner-edi-gateway.internal"
+    }
+  },
+  "git_commits": [
+    {
+      "repo": "partner-edi-gateway-repo",
+      "commit": "cauthpermissions1",
+      "timestamp": "2026-10-19T08:00:00Z",
+      "message": "refactor expired TLS certificate and OAuth token returned HTTP 401 unauthorized",
+      "file": "gateway/auth.py"
+    }
+  ],
+  "lineage": {
+    "partner-edi-gateway": {
+      "upstream": [
+        "partner-edi-gateway-source"
+      ],
+      "downstream": [
+        "partner-edi-gateway-consumer"
+      ]
+    }
+  },
+  "past_incidents": [],
+  "metrics": [
+    {
+      "service": "partner-edi-gateway",
+      "status": "degraded",
+      "recovered": false,
+      "error_rate": 0.42
+    }
+  ],
+  "run_history": [
+    {
+      "job": "partner-edi-gateway-job",
+      "status": "failed",
+      "timestamp": "2026-10-19T09:59:00Z",
+      "rows": 0,
+      "duration_seconds": 90
+    }
+  ],
+  "data_samples": {
+    "partner-edi-gateway-dataset": [
+      {
+        "sample": "ok",
+        "null_rate": 0
+      }
+    ]
+  },
+  "repo_files": {
+    "gateway/auth.py": "service: partner-edi-gateway\\napi_key: sk_live_fake_authpermissions1XYZ\\n"
+  }
+}

@@ -2,7 +2,7 @@
 
 ## Gemini use
 
-With `GEMINI_API_KEY`, `agent/graph.py::run_investigation()` creates a Google GenAI client, exposes six read-only tools, supplies `agent/prompts.py::SYSTEM_PROMPT`, and requests the defined JSON approval schema. It uses `gemini-2.5-flash`, then `gemini-3.5-flash-lite`, at `temperature=0.0`, retries selected server failures, and records usage and loop-back traces.
+With `GEMINI_API_KEY`, `agent/graph.py::run_investigation()` uses Gemini 2.5 Flash with ten strictly read-only tools at `temperature=0.0`. OpenAI Codex provided coding assistance; the deterministic Python fallback remains available when Gemini is unavailable.
 
 ## Deterministic Python use
 

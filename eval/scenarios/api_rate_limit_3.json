@@ -1,0 +1,73 @@
+{
+  "scenario_id": "api_rate_limit_3",
+  "alert": {
+    "signal_id": "SIG-API_RATE_LIMIT_3",
+    "service": "tax-calc-adapter",
+    "timestamp": "2026-11-12T10:00:00Z",
+    "description": "dependency DNS resolution timed out with EAI_AGAIN"
+  },
+  "logs": [
+    {
+      "ts": "2026-11-12T09:59:58Z",
+      "service": "tax-calc-adapter",
+      "level": "ERROR",
+      "message": "dependency DNS resolution timed out with EAI_AGAIN"
+    }
+  ],
+  "configs": {
+    "repo": "tax-calc-adapter-repo",
+    "file": "adapters/tax_client.py",
+    "tax-calc-adapter": {
+      "api_key": "sk_live_fake_apiratelimit3XYZ",
+      "endpoint": "https://tax-calc-adapter.internal"
+    }
+  },
+  "git_commits": [
+    {
+      "repo": "tax-calc-adapter-repo",
+      "commit": "capiratelimit3",
+      "timestamp": "2026-11-12T08:00:00Z",
+      "message": "refactor dependency DNS resolution timed out with EAI_AGAIN",
+      "file": "adapters/tax_client.py"
+    }
+  ],
+  "lineage": {
+    "tax-calc-adapter": {
+      "upstream": [
+        "tax-calc-adapter-source"
+      ],
+      "downstream": [
+        "tax-calc-adapter-consumer"
+      ]
+    }
+  },
+  "past_incidents": [],
+  "metrics": [
+    {
+      "service": "tax-calc-adapter",
+      "status": "degraded",
+      "recovered": false,
+      "error_rate": 0.42
+    }
+  ],
+  "run_history": [
+    {
+      "job": "tax-calc-adapter-job",
+      "status": "failed",
+      "timestamp": "2026-11-12T09:59:00Z",
+      "rows": 0,
+      "duration_seconds": 90
+    }
+  ],
+  "data_samples": {
+    "tax-calc-adapter-dataset": [
+      {
+        "sample": "ok",
+        "null_rate": 0
+      }
+    ]
+  },
+  "repo_files": {
+    "adapters/tax_client.py": "service: tax-calc-adapter\\napi_key: sk_live_fake_apiratelimit3XYZ\\n"
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "scenario_id": "schema_drift_2",
+  "alert": {
+    "signal_id": "SIG-SCHEMA_DRIFT_2",
+    "service": "shipping-rates-sync",
+    "timestamp": "2026-10-08T10:00:00Z",
+    "description": "integer weight_grams changed to string weight_label breaking cast"
+  },
+  "logs": [
+    {
+      "ts": "2026-10-08T09:59:58Z",
+      "service": "shipping-rates-sync",
+      "level": "ERROR",
+      "message": "integer weight_grams changed to string weight_label breaking cast"
+    }
+  ],
+  "configs": {
+    "repo": "shipping-rates-sync-repo",
+    "file": "rates_transform.py",
+    "shipping-rates-sync": {
+      "api_key": "sk_live_fake_schemadrift2XYZ",
+      "endpoint": "https://shipping-rates-sync.internal"
+    }
+  },
+  "git_commits": [
+    {
+      "repo": "shipping-rates-sync-repo",
+      "commit": "cschemadrift2",
+      "timestamp": "2026-10-08T08:00:00Z",
+      "message": "refactor integer weight_grams changed to string weight_label breaking cast",
+      "file": "rates_transform.py"
+    }
+  ],
+  "lineage": {
+    "shipping-rates-sync": {
+      "upstream": [
+        "shipping-rates-sync-source"
+      ],
+      "downstream": [
+        "shipping-rates-sync-consumer"
+      ]
+    }
+  },
+  "past_incidents": [],
+  "metrics": [
+    {
+      "service": "shipping-rates-sync",
+      "status": "degraded",
+      "recovered": false,
+      "error_rate": 0.42
+    }
+  ],
+  "run_history": [
+    {
+      "job": "shipping-rates-sync-job",
+      "status": "failed",
+      "timestamp": "2026-10-08T09:59:00Z",
+      "rows": 0,
+      "duration_seconds": 90
+    }
+  ],
+  "data_samples": {
+    "shipping-rates-sync-dataset": [
+      {
+        "sample": "ok",
+        "null_rate": 0
+      }
+    ]
+  },
+  "repo_files": {
+    "rates_transform.py": "service: shipping-rates-sync\\napi_key: sk_live_fake_schemadrift2XYZ\\n"
+  }
+}

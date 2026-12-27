@@ -1,0 +1,73 @@
+{
+  "scenario_id": "infrastructure_oom_1",
+  "alert": {
+    "signal_id": "SIG-INFRASTRUCTURE_OOM_1",
+    "service": "pdf-manifest-renderer",
+    "timestamp": "2026-11-24T10:00:00Z",
+    "description": "Kubernetes container OOMKilled exit code 137 at memory limit"
+  },
+  "logs": [
+    {
+      "ts": "2026-11-24T09:59:58Z",
+      "service": "pdf-manifest-renderer",
+      "level": "ERROR",
+      "message": "Kubernetes container OOMKilled exit code 137 at memory limit"
+    }
+  ],
+  "configs": {
+    "repo": "pdf-manifest-renderer-repo",
+    "file": "deploy/renderer.yaml",
+    "pdf-manifest-renderer": {
+      "api_key": "sk_live_fake_infrastructureoom1XYZ",
+      "endpoint": "https://pdf-manifest-renderer.internal"
+    }
+  },
+  "git_commits": [
+    {
+      "repo": "pdf-manifest-renderer-repo",
+      "commit": "cinfrastructureoom1",
+      "timestamp": "2026-11-24T08:00:00Z",
+      "message": "refactor Kubernetes container OOMKilled exit code 137 at memory limit",
+      "file": "deploy/renderer.yaml"
+    }
+  ],
+  "lineage": {
+    "pdf-manifest-renderer": {
+      "upstream": [
+        "pdf-manifest-renderer-source"
+      ],
+      "downstream": [
+        "pdf-manifest-renderer-consumer"
+      ]
+    }
+  },
+  "past_incidents": [],
+  "metrics": [
+    {
+      "service": "pdf-manifest-renderer",
+      "status": "degraded",
+      "recovered": false,
+      "error_rate": 0.42
+    }
+  ],
+  "run_history": [
+    {
+      "job": "pdf-manifest-renderer-job",
+      "status": "failed",
+      "timestamp": "2026-11-24T09:59:00Z",
+      "rows": 0,
+      "duration_seconds": 90
+    }
+  ],
+  "data_samples": {
+    "pdf-manifest-renderer-dataset": [
+      {
+        "sample": "ok",
+        "null_rate": 0
+      }
+    ]
+  },
+  "repo_files": {
+    "deploy/renderer.yaml": "service: pdf-manifest-renderer\\napi_key: sk_live_fake_infrastructureoom1XYZ\\n"
+  }
+}

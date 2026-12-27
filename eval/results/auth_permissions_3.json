@@ -1,0 +1,67 @@
+{
+  "package": {
+    "is_real_incident": null,
+    "verdict": "INSUFFICIENT_EVIDENCE",
+    "failure_domain": "undetermined",
+    "severity": "UNKNOWN",
+    "timeline": [
+      {
+        "timestamp": "2026-10-31T10:00:00Z",
+        "event": "STS AssumeRole denied after trust policy update",
+        "citation": "TC-002"
+      }
+    ],
+    "hypotheses_tested": [
+      {
+        "hypothesis": "Available evidence does not match a registered failure class.",
+        "status": "INCONCLUSIVE",
+        "evidence": "No valid evidence supports or contradicts the hypothesis.",
+        "hypothesis_id": "H-GENERIC",
+        "supporting_evidence": [],
+        "contradicting_evidence": [],
+        "falsification_check": null,
+        "disproof_tool_call": null
+      }
+    ],
+    "root_cause": "INCONCLUSIVE: retrieved evidence does not establish a unique root cause.",
+    "causal_chain": [
+      "An abnormal signal was retrieved [TC-002].",
+      "No registered failure class was confirmed; upstream/downstream lineage was checked: {\"cross-account-s3-export\": {\"upstream\": [\"cross-account-s3-export-source\"], \"downstream\": [\"cross-account-s3-export-consumer\"]}} [TC-006].",
+      "Timing correlation should be checked between the alert, recent commits, and recent job runs.",
+      "Available evidence is insufficient to establish causality."
+    ],
+    "confidence": 0.46,
+    "confidence_rationale": "1 direct, 1 supporting, and 0 historical evidence items cited. Missing evidence reduces certainty.",
+    "missing_evidence": [
+      "Metrics and run history were not sufficient to confirm a failure class.",
+      "Next checks: query get_metrics(), get_run_history(), and read the relevant upstream repo file.",
+      "A corroborating relationship between the symptom and a cause was not retrieved.",
+      "Citation or contradiction validation prevented confirmation."
+    ],
+    "supporting_citations": [],
+    "first_affected_component": "cross-account-s3-export",
+    "severity_justification": "Direct evidence shows impact to the affected component [TC-002]. Downstream spread and SLA impact require confirmation.",
+    "grouped_alerts": [],
+    "approval_package": {
+      "recommended_remediation": "Do not remediate automatically; retrieve the missing evidence and have a human review.",
+      "risks": [
+        "Changing alert policy without validating downstream impact could hide a real incident."
+      ],
+      "impact_and_blast_radius": "No impact is asserted by the fallback beyond the retrieved records.",
+      "validation_steps": [
+        "Review the cited tool-call evidence and verify the relevant service metrics independently."
+      ],
+      "rollback_plan": "Any approved alert-policy change must have its prior configuration restored by a human operator.",
+      "human_action_required": "SEND_BACK"
+    }
+  },
+  "result": {
+    "scenario": "auth_permissions_3.json",
+    "provenance": "author-authored held-out",
+    "verdict": "INSUFFICIENT_EVIDENCE",
+    "failure_class": "H-GENERIC",
+    "runtime_seconds": 0.006873,
+    "tool_calls": 10,
+    "tokens": null
+  }
+}

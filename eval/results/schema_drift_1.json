@@ -1,0 +1,82 @@
+{
+  "package": {
+    "is_real_incident": true,
+    "verdict": "REAL_INCIDENT",
+    "failure_domain": "data pipeline schema",
+    "severity": "HIGH",
+    "timeline": [
+      {
+        "timestamp": "2026-10-03T10:00:00Z",
+        "event": "renamed column unit_price_usd to unit_price_minor in invoice_lines.sql",
+        "citation": "TC-002"
+      }
+    ],
+    "hypotheses_tested": [
+      {
+        "hypothesis": "The configured transformation expects field 'unit_price_usd', but logs report that field as absent while a changed field 'column' is present in the retrieved change evidence",
+        "status": "CONFIRMED",
+        "evidence": "[TC-002], [TC-003], [TC-004], [TC-005], [TC-006]",
+        "hypothesis_id": "schema_or_contract_change",
+        "supporting_evidence": [
+          "TC-002",
+          "TC-003",
+          "TC-004",
+          "TC-005",
+          "TC-006"
+        ],
+        "contradicting_evidence": [],
+        "falsification_check": null,
+        "disproof_tool_call": null
+      }
+    ],
+    "root_cause": "The configured transformation expects field 'unit_price_usd', but logs report that field as absent while a changed field 'column' is present in the retrieved change evidence [TC-002], [TC-003], [TC-004], [TC-005], [TC-006]",
+    "causal_chain": [
+      "The alert reported the affected symptom [TC-002].",
+      "The matched playbook evidence supports the diagnosis [TC-002]."
+    ],
+    "confidence": 0.9,
+    "confidence_rationale": "2 direct, 3 supporting, and 0 historical evidence items cited. Missing evidence reduces certainty.",
+    "missing_evidence": [
+      "Downstream impact should be verified independently before remediation."
+    ],
+    "supporting_citations": [
+      "TC-002",
+      "TC-003",
+      "TC-004",
+      "TC-005",
+      "TC-006"
+    ],
+    "first_affected_component": "billing-invoice-etl",
+    "severity_justification": "Direct evidence shows impact to the affected component [TC-002]. Downstream spread and SLA impact require confirmation.",
+    "grouped_alerts": [],
+    "approval_package": {
+      "recommended_remediation": "Investigate and validate: The configured transformation expects field 'unit_price_usd', but logs report that field as absent while a changed field 'column' is present in the retrieved change evidence [TC-002], [TC-003], [TC-004], [TC-005], [TC-006]",
+      "risks": [
+        "Changing alert policy without validating downstream impact could hide a real incident."
+      ],
+      "impact_and_blast_radius": "No impact is asserted by the fallback beyond the retrieved records.",
+      "validation_steps": [
+        "Review the cited tool-call evidence and verify the relevant service metrics independently."
+      ],
+      "rollback_plan": "Any approved alert-policy change must have its prior configuration restored by a human operator.",
+      "human_action_required": "SEND_BACK",
+      "proposed_changes": {
+        "target_repo": "billing-invoice-etl-repo",
+        "target_file": "invoice_lines.sql",
+        "proposed_diff": "--- a/invoice_lines.sql\\n+++ b/invoice_lines.sql\\n@@\\n+# PROPOSED \u2014 NOT APPLIED\\n+# Validate and implement the cited remediation manually.\\n",
+        "impacted_components": [
+          "data pipeline schema"
+        ]
+      }
+    }
+  },
+  "result": {
+    "scenario": "schema_drift_1.json",
+    "provenance": "author-authored held-out",
+    "verdict": "REAL_INCIDENT",
+    "failure_class": "schema_or_contract_change",
+    "runtime_seconds": 0.005833,
+    "tool_calls": 10,
+    "tokens": null
+  }
+}

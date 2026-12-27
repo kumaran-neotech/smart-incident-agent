@@ -1,0 +1,73 @@
+{
+  "scenario_id": "infrastructure_oom_2",
+  "alert": {
+    "signal_id": "SIG-INFRASTRUCTURE_OOM_2",
+    "service": "kafka-audit-broker",
+    "timestamp": "2026-11-26T10:00:00Z",
+    "description": "node disk full ENOSPC at 99.4 percent halted segment flush"
+  },
+  "logs": [
+    {
+      "ts": "2026-11-26T09:59:58Z",
+      "service": "kafka-audit-broker",
+      "level": "ERROR",
+      "message": "node disk full ENOSPC at 99.4 percent halted segment flush"
+    }
+  ],
+  "configs": {
+    "repo": "kafka-audit-broker-repo",
+    "file": "ops/disk-alert.yaml",
+    "kafka-audit-broker": {
+      "api_key": "sk_live_fake_infrastructureoom2XYZ",
+      "endpoint": "https://kafka-audit-broker.internal"
+    }
+  },
+  "git_commits": [
+    {
+      "repo": "kafka-audit-broker-repo",
+      "commit": "cinfrastructureoom2",
+      "timestamp": "2026-11-26T08:00:00Z",
+      "message": "refactor node disk full ENOSPC at 99.4 percent halted segment flush",
+      "file": "ops/disk-alert.yaml"
+    }
+  ],
+  "lineage": {
+    "kafka-audit-broker": {
+      "upstream": [
+        "kafka-audit-broker-source"
+      ],
+      "downstream": [
+        "kafka-audit-broker-consumer"
+      ]
+    }
+  },
+  "past_incidents": [],
+  "metrics": [
+    {
+      "service": "kafka-audit-broker",
+      "status": "degraded",
+      "recovered": false,
+      "error_rate": 0.42
+    }
+  ],
+  "run_history": [
+    {
+      "job": "kafka-audit-broker-job",
+      "status": "failed",
+      "timestamp": "2026-11-26T09:59:00Z",
+      "rows": 0,
+      "duration_seconds": 90
+    }
+  ],
+  "data_samples": {
+    "kafka-audit-broker-dataset": [
+      {
+        "sample": "ok",
+        "null_rate": 0
+      }
+    ]
+  },
+  "repo_files": {
+    "ops/disk-alert.yaml": "service: kafka-audit-broker\\napi_key: sk_live_fake_infrastructureoom2XYZ\\n"
+  }
+}

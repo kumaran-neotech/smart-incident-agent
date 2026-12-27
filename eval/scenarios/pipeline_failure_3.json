@@ -1,0 +1,73 @@
+{
+  "scenario_id": "pipeline_failure_3",
+  "alert": {
+    "signal_id": "SIG-PIPELINE_FAILURE_3",
+    "service": "returns-cdc-worker",
+    "timestamp": "2026-12-16T10:00:00Z",
+    "description": "circular retry backlog committed zero rows for 90 minutes"
+  },
+  "logs": [
+    {
+      "ts": "2026-12-16T09:59:58Z",
+      "service": "returns-cdc-worker",
+      "level": "ERROR",
+      "message": "circular retry backlog committed zero rows for 90 minutes"
+    }
+  ],
+  "configs": {
+    "repo": "returns-cdc-worker-repo",
+    "file": "workers/returns_cdc.py",
+    "returns-cdc-worker": {
+      "api_key": "sk_live_fake_pipelinefailure3XYZ",
+      "endpoint": "https://returns-cdc-worker.internal"
+    }
+  },
+  "git_commits": [
+    {
+      "repo": "returns-cdc-worker-repo",
+      "commit": "cpipelinefailure3",
+      "timestamp": "2026-12-16T08:00:00Z",
+      "message": "refactor circular retry backlog committed zero rows for 90 minutes",
+      "file": "workers/returns_cdc.py"
+    }
+  ],
+  "lineage": {
+    "returns-cdc-worker": {
+      "upstream": [
+        "returns-cdc-worker-source"
+      ],
+      "downstream": [
+        "returns-cdc-worker-consumer"
+      ]
+    }
+  },
+  "past_incidents": [],
+  "metrics": [
+    {
+      "service": "returns-cdc-worker",
+      "status": "degraded",
+      "recovered": false,
+      "error_rate": 0.42
+    }
+  ],
+  "run_history": [
+    {
+      "job": "returns-cdc-worker-job",
+      "status": "failed",
+      "timestamp": "2026-12-16T09:59:00Z",
+      "rows": 0,
+      "duration_seconds": 90
+    }
+  ],
+  "data_samples": {
+    "returns-cdc-worker-dataset": [
+      {
+        "sample": "ok",
+        "null_rate": 0
+      }
+    ]
+  },
+  "repo_files": {
+    "workers/returns_cdc.py": "service: returns-cdc-worker\\napi_key: sk_live_fake_pipelinefailure3XYZ\\n"
+  }
+}
