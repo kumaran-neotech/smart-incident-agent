@@ -1,6 +1,7 @@
 from agent.graph import _fallback_package
 from tools.guardrails import mask_secrets
 from tools.readonly_tools import ReadOnlyPlatformTools
+from agent.evidence_validator import detect_contradictions
 
 
 def test_auth_fallback_uses_auth_domain_and_chain():
@@ -37,4 +38,30 @@ def test_secret_variants_are_masked():
     assert "s3cr3t" not in masked
     assert "AKIA1234567890ABCDEF" not in masked
     assert "supersecret" not in masked
+
+
+def test_historical_completed_does_not_contradict_current_error():
+    evidence = [
+        {"tool_call_id": "TC-001", "tool": "query_logs", "data": [{"service": "worker", "level": "ERROR", "message": "job error"}]},
+        {"tool_call_id": "TC-002", "tool": "search_past_incidents", "data": [{"summary": "job completed"}]},
+    ]
+    assert detect_contradictions(evidence) == []
+
+
+def test_git_diff_service_filter_falls_back_to_other_repo_commit():
+    platform = ReadOnlyPlatformTools("schema_drift")
+    platform.get_git_diff(service="downstream_svc")
+    assert platform.evidence[-1]["data"]
+
+
+def test_additional_secret_formats_are_masked():
+    masked = mask_secrets(
+        "token: abc123secret AKIAIOSFODNN7EXAMPLE "
+        "-----BEGIN RSA PRIVATE KEY-----\nsecret\n-----END RSA PRIVATE KEY----- "
+        "+91 98765 43210"
+    )
+    assert "abc123secret" not in masked
+    assert "AKIAIOSFODNN7EXAMPLE" not in masked
+    assert "BEGIN RSA PRIVATE KEY" not in masked
+    assert "98765 43210" not in masked
 

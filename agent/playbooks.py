@@ -92,12 +92,19 @@ def _schema(records: Sequence[EvidenceRecord]) -> List[CandidateHypothesis]:
 
 def _false_alarm(records: Sequence[EvidenceRecord]) -> List[CandidateHypothesis]:
     text = _text(records)
-    if re.search(r"not completed|crashed|failed|rows lost", text) or any(
-        str(record.content.get("level", "")).upper() == "ERROR" for record in records
-        if isinstance(record.content, dict)
-    ):
+    structured_failure = any(
+        isinstance(record.content, dict) and (
+            str(record.content.get("level", "")).upper() in {"ERROR", "CRITICAL", "FATAL", "WARN"}
+            or str(record.content.get("job_state", record.content.get("status", ""))).lower() in {"failed", "crashed"}
+        ) for record in records
+    )
+    if structured_failure:
         return []
-    if not ("starting" in text and ("completed" in text or "baseline" in text) and re.search(r"maintenance|schedule", text)):
+    structured_success = any(
+        isinstance(record.content, dict) and str(record.content.get("job_state", record.content.get("status", ""))).lower() in {"succeeded", "completed"}
+        for record in records
+    )
+    if not (structured_success or ("starting" in text and ("completed" in text or "baseline" in text))) or not re.search(r"maintenance|schedule", text):
         return []
     log_ids = _ids(records, {"query_logs"})
     config_ids = _ids(records, {"get_pipeline_config"})

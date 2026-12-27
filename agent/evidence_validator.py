@@ -1,5 +1,6 @@
 """Deterministic evidence, citation, contradiction, and confidence checks."""
 import re
+from datetime import datetime
 from typing import Any, Dict, Iterable, List
 
 def evidence_index(evidence: Iterable[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
@@ -32,16 +33,42 @@ def validate_citations(report: Dict[str, Any], evidence: Iterable[Dict[str, Any]
             "historical_only": historical_only, "evidence_classes": {k: classify_evidence(v["tool"]) for k, v in valid.items()}}
 
 def detect_contradictions(evidence: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    items = list(evidence)
-    texts = [(x["tool_call_id"], str(x.get("data", ""))) for x in items]
+    current = [x for x in evidence if x.get("tool") != "search_past_incidents"]
+    observations = []
+    for item in current:
+        data = item.get("data", [])
+        values = data if isinstance(data, list) else [data]
+        for value in values:
+            if not isinstance(value, dict):
+                continue
+            text = str(value).lower()
+            level = str(value.get("level", "")).upper()
+            failure_text = re.sub(r"\b(?:0|zero|no)\s+errors?\b", "", text)
+            failure = level in {"ERROR", "CRITICAL", "FATAL"} or bool(
+                re.search(r"\b(?:failed|crashed|error|[1-9]\d*\s+errors?)\b", failure_text)
+            )
+            success = (str(value.get("job_state", value.get("status", ""))).lower() in {"succeeded", "completed", "healthy", "recovered"}
+                       or bool(re.search(r"\bcompleted\b|zero errors|baseline|recovered", text)))
+            if failure or success:
+                key = value.get("job") or value.get("job_id") or value.get("service") or "__default__"
+                if key:
+                    timestamp = value.get("timestamp", value.get("ts"))
+                    try:
+                        timestamp = datetime.fromisoformat(str(timestamp).replace("Z", "+00:00")) if timestamp else None
+                    except ValueError:
+                        timestamp = None
+                    observations.append((str(key or "__default__"), item["tool_call_id"], failure, success, timestamp))
+    groups = {}
+    for observation in observations:
+        groups.setdefault(observation[0], []).append(observation)
     findings = []
-    all_text = " ".join(x[1].lower() for x in texts)
-    # "0 errors" is explicit recovery evidence, not a failure indicator.
-    failure_text = re.sub(r"\b(?:0|zero)\s+errors?\b", "", all_text)
-    has_failure = any(k in failure_text for k in ("failed", "error", "not found", "null_rate"))
-    has_success = any(k in all_text for k in ("completed", "zero errors", "baseline"))
-    if has_failure and has_success:
-        findings.append({"type": "conflicting_outcomes", "evidence_ids": [x[0] for x in texts], "explanation": "Evidence contains both failure indicators and successful-completion indicators."})
+    for group in groups.values():
+        failures = [x for x in group if x[2]]
+        successes = [x for x in group if x[3]]
+        pairs = [(failure, success) for failure in failures for success in successes
+                 if failure[4] is None or success[4] is None or failure[4] == success[4]]
+        if pairs:
+            findings.append({"type": "conflicting_outcomes", "evidence_ids": sorted({x[1] for pair in pairs for x in pair}), "explanation": "Current evidence for the same job or service contains conflicting outcomes."})
     return findings
 
 def calculate_confidence(report: Dict[str, Any], evidence: Iterable[Dict[str, Any]], contradictions=None) -> Dict[str, Any]:

@@ -73,12 +73,14 @@ class ReadOnlyPlatformTools:
             result = configs
         return self._record("get_pipeline_config", {"service": service}, result)
 
-    def get_git_diff(self, repo: str = "") -> str:
+    def get_git_diff(self, repo: str = "", service: str = "") -> str:
         """Read-only inspection of recent commits/diffs across services."""
         commits = self.data.get("git_commits", [])
-        if repo:
-            commits = [c for c in commits if repo.lower() in c.get("repo", "").lower()]
-        return self._record("get_git_diff", {"repo": repo}, commits)
+        requested = repo or service
+        if requested:
+            filtered = [c for c in commits if requested.lower() in c.get("repo", "").lower() or requested.lower() in c.get("service", "").lower()]
+            commits = filtered or commits
+        return self._record("get_git_diff", {"repo": repo, "service": service}, commits)
 
     def get_lineage(self, asset: str = "") -> str:
         """Read-only dependency/lineage lookup showing upstream and downstream services."""
