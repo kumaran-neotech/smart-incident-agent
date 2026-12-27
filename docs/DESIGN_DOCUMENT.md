@@ -2,7 +2,16 @@
 
 ## Architecture
 
-`run.py` loads a scenario and calls `agent.graph.run_investigation()`. The graph exposes only six read-only tools: alert context, logs, pipeline configuration, Git diff, lineage, and historical incidents. Tool results receive stable `TC-xxx` IDs, are recursively masked, and are retained in an auditable trace.
+`run.py` loads a scenario or external bundle and calls `agent.graph.run_investigation()`. The graph exposes ten strictly read-only tools and retains masked, stable `TC-xxx` evidence.
+
+```mermaid
+flowchart LR
+  B[Bundle] --> T[Read-only tool boundary]
+  T --> H[Hypotheses]
+  H --> F[Falsification loop]
+  F --> V[Quote/citation verification gate]
+  V --> A[Human approval gate]
+```
 
 `agent.evidence_model.normalize_evidence()` converts recorded results to typed `EvidenceRecord` objects and classifies them as `DIRECT`, `SUPPORTING`, or `HISTORICAL`. `agent.evidence_validator` checks citation membership, historical-only root causes, contradictions, and deterministic confidence.
 
@@ -29,6 +38,8 @@ With `GEMINI_API_KEY`, Gemini is called using `gemini-2.5-flash` followed by `ge
 Without a usable provider, the Python fallback evaluates registered playbooks and returns `REAL_INCIDENT`, `FALSE_ALARM`, or conservative `INSUFFICIENT_EVIDENCE`. It never applies remediation. Markdown, JSON, and trace outputs are written under `outputs/`.
 
 Trace output preserves tool calls, token usage, `investigation_loops`, and `hypotheses_trace` entries showing each hypothesis status and evidence summary.
+
+Runs use `seed=0`, `temperature=0.0`, and accept `max_tool_calls` and `timeout_seconds` safety controls.
 
 ## Security and human control
 

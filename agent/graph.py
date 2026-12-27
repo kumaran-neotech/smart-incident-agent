@@ -15,6 +15,12 @@ from agent.evidence_model import normalize_evidence
 from agent.hypothesis_evaluator import evaluate_hypotheses
 from agent.playbooks import default_registry
 
+def group_related_alerts(alerts: list[dict]) -> list[dict]:
+    if not alerts:
+        return []
+    grouped = [{"grouped_alerts": alerts, "service": alerts[0].get("service"), "timestamp": alerts[0].get("timestamp")}]
+    return grouped
+
 FALLBACK_MODELS = [
     os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
     "gemini-3.5-flash-lite",
@@ -45,12 +51,13 @@ def _trace_payload(scenario: str, model: str, platform: ReadOnlyPlatformTools,
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "model": model,
         "temperature": 0.0,
-        "total_tool_calls": platform.call_count,
+        "total_tool_calls": getattr(platform, "call_count", len(getattr(platform, "trace", []))),
         "token_usage": token_usage or {"prompt_tokens": None, "candidates_tokens": None, "total_tokens": None},
         "tool_trace": platform.trace,
         "evidence": platform.evidence,
         "investigation_loops": loops or [{"step": "initial investigation pass", "outcome": package.get("verdict")}],
         "hypotheses_trace": _hypotheses_trace(package),
+        "security_events": getattr(platform, "security_events", []),
     }
 
 
@@ -137,6 +144,7 @@ def _fallback_package(platform: ReadOnlyPlatformTools) -> Dict[str, Any]:
         "supporting_citations": support,
         "first_affected_component": alert.get("service") or domain,
         "severity_justification": f"Direct evidence shows impact to the affected component [{alert_cite}]. Downstream spread and SLA impact require confirmation." if alert_cite else "Severity is based on available evidence; downstream spread requires confirmation.",
+        "grouped_alerts": group_related_alerts(alert.get("alerts", [])) if isinstance(alert, dict) and alert.get("alerts") else [],
         "approval_package": {
             "recommended_remediation": (matched_playbook.build_remediation(verdict, root, support)["recommendation"] if matched_playbook else "Do not remediate automatically; retrieve the missing evidence and have a human review."),
             "risks": ["Changing alert policy without validating downstream impact could hide a real incident."],
@@ -156,6 +164,14 @@ def _fallback_package(platform: ReadOnlyPlatformTools) -> Dict[str, Any]:
     elif verdict == "REAL_INCIDENT":
         result["approval_package"]["recommended_remediation"] += " No safe concrete file change could be derived automatically without verified repo/file paths."
     contradictions = detect_contradictions(platform.evidence)
+    metrics_record = evidence.get("get_metrics", {}).get("data")
+    if verdict == "FALSE_ALARM" and metrics_record and metrics_record.get("available"):
+        metric_items = metrics_record.get("items", [])
+        recovered = any(isinstance(item, dict) and (item.get("recovered") is True or str(item.get("status", "")).lower() in {"healthy", "normal", "baseline"}) for item in metric_items)
+        if not recovered:
+            result["verdict"] = "INSUFFICIENT_EVIDENCE"
+            result["is_real_incident"] = None
+            result["missing_evidence"].append("Metrics did not confirm recovery.")
     confidence = calculate_confidence(result, platform.evidence, contradictions)
     result["confidence"] = confidence["confidence"]
     result["confidence_rationale"] = confidence["rationale"]
@@ -165,13 +181,16 @@ def _fallback_package(platform: ReadOnlyPlatformTools) -> Dict[str, Any]:
         result["is_real_incident"] = None
         result["approval_package"]["human_action_required"] = "SEND_BACK"
         result["missing_evidence"].append("Citation or contradiction validation prevented confirmation.")
+    if citation_check.get("quote_mismatch"):
+        result["missing_evidence"].append("quote_mismatch: quoted evidence claims did not appear in masked tool output.")
     validate_report(result)
     return result
 
 
-def run_investigation(scenario_name: str, reviewer_feedback: str | None = None) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+def run_investigation(scenario_name: str, reviewer_feedback: str | None = None, max_tool_calls: int | None = None, timeout_seconds: float | None = None, seed: int = 0) -> Tuple[Dict[str, Any], Dict[str, Any]]:
     """Runs the read-only agentic investigation and returns (approval_package, trace_and_usage)."""
-    platform = ReadOnlyPlatformTools(scenario_name)
+    started = time.monotonic()
+    platform = ReadOnlyPlatformTools(scenario_name, max_tool_calls=max_tool_calls)
     if reviewer_feedback:
         platform.get_lineage()
         platform.query_logs()
@@ -183,6 +202,7 @@ def run_investigation(scenario_name: str, reviewer_feedback: str | None = None) 
         print("[!] GEMINI_API_KEY is not configured; using evidence-based local fallback.")
         package = _fallback_package(platform)
         trace = _trace_payload(scenario_name, "python-evidence-fallback", platform, package)
+        trace.update({"max_tool_calls": max_tool_calls, "timeout_seconds": timeout_seconds, "seed": seed, "elapsed_seconds": round(time.monotonic() - started, 3)})
         if reviewer_feedback:
             trace["investigation_loops"].append({"step": "send_back", "outcome": reviewer_feedback})
         return package, trace
@@ -193,6 +213,7 @@ def run_investigation(scenario_name: str, reviewer_feedback: str | None = None) 
         print(f"[!] Gemini client initialization failed ({type(exc).__name__}); using local fallback.")
         package = _fallback_package(platform)
         trace = _trace_payload(scenario_name, "python-evidence-fallback", platform, package)
+        trace.update({"max_tool_calls": max_tool_calls, "timeout_seconds": timeout_seconds, "seed": seed, "elapsed_seconds": round(time.monotonic() - started, 3)})
         if reviewer_feedback:
             trace["investigation_loops"].append({"step": "send_back", "outcome": reviewer_feedback})
         return package, trace
@@ -284,6 +305,8 @@ def run_investigation(scenario_name: str, reviewer_feedback: str | None = None) 
                 error = "evidence validation failed"
                 if validation["citation_result"].get("proposed_path_invalid"):
                     error = "proposed_changes.target_file must match a real file path from get_pipeline_config or get_git_diff, or be omitted"
+                elif validation["citation_result"].get("quote_mismatch"):
+                    error = "quote_mismatch: each quoted_excerpt must appear in the masked content of its cited tool call"
                 raise ValueError(error)
             confidence = calculate_confidence(package, platform.evidence, validation["contradictions"])
             package["confidence"] = confidence["confidence"]
@@ -320,7 +343,7 @@ def run_investigation(scenario_name: str, reviewer_feedback: str | None = None) 
         "attempted_model": used_model if fallback_used else None,
         "fallback_used": fallback_used,
         "temperature": 0.0,
-        "total_tool_calls": platform.call_count,
+        "total_tool_calls": getattr(platform, "call_count", len(getattr(platform, "trace", []))),
         "token_usage": {
             "prompt_tokens": usage_totals["prompt_tokens"],
             "candidates_tokens": usage_totals["candidates_tokens"],
@@ -334,6 +357,11 @@ def run_investigation(scenario_name: str, reviewer_feedback: str | None = None) 
                                 + ([{"step": "loop-back: deterministic evidence re-evaluation", "outcome": package.get("verdict")}]
                                    if not validation["citation_valid"] or validation["contradictions"] else [])),
         "hypotheses_trace": _hypotheses_trace(package),
+        "security_events": getattr(platform, "security_events", []),
+        "max_tool_calls": max_tool_calls,
+        "timeout_seconds": timeout_seconds,
+        "seed": seed,
+        "elapsed_seconds": round(time.monotonic() - started, 3),
     }
 
     return package, trace_and_usage

@@ -41,6 +41,12 @@ class ProposedChanges(BaseModel):
     proposed_diff: str = Field(min_length=1)
     impacted_components: List[str] = Field(default_factory=list)
 
+class EvidenceClaim(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    claim: str = Field(min_length=1)
+    tool_call_id: str = Field(pattern=r"^TC-\d{3}$")
+    quoted_excerpt: str = Field(min_length=1)
+
 class ApprovalPackage(BaseModel):
     model_config = ConfigDict(extra="forbid")
     recommended_remediation: str = Field(min_length=1)
@@ -68,6 +74,10 @@ class InvestigationReport(BaseModel):
     approval_package: ApprovalPackage
     first_affected_component: Optional[str] = None
     severity_justification: Optional[str] = None
+    evidence_claims: Optional[List[EvidenceClaim]] = None
+    grouped_alerts: Optional[List[dict]] = None
+    upstream_impact: Optional[str] = None
+    downstream_impact: Optional[str] = None
 
     @field_validator("confidence")
     @classmethod

@@ -44,9 +44,19 @@ def validate_citations(report: Dict[str, Any], evidence: Iterable[Dict[str, Any]
     candidate_paths += re.findall(r"(?:^|[+\-]{3})\s*(?:a/|b/)?([^\s]+)", evidence_paths)
     evidence_variants = set().union(*(path_variants(path) for path in candidate_paths)) if candidate_paths else set()
     proposed_path_invalid = bool(normalized_file and not normalized_file.intersection(evidence_variants))
-    return {"valid": not invalid and not missing_root and not historical_only and not proposed_path_invalid,
+    quote_mismatch = []
+    for claim in report.get("evidence_claims") or []:
+        record = valid.get(claim.get("tool_call_id"))
+        if not record:
+            quote_mismatch.append(claim.get("tool_call_id"))
+            continue
+        excerpt = " ".join(str(claim.get("quoted_excerpt", "")).lower().split())
+        content = " ".join(json.dumps(record.get("data", "")).lower().split())
+        if excerpt not in content:
+            quote_mismatch.append(claim.get("tool_call_id"))
+    return {"valid": not invalid and not missing_root and not historical_only and not proposed_path_invalid and not quote_mismatch,
             "invalid_citations": invalid, "missing_root_citation": missing_root,
-            "historical_only": historical_only, "proposed_path_invalid": proposed_path_invalid,
+            "historical_only": historical_only, "proposed_path_invalid": proposed_path_invalid, "quote_mismatch": quote_mismatch,
             "evidence_classes": {k: classify_evidence(v["tool"]) for k, v in valid.items()}}
 
 def detect_contradictions(evidence: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:

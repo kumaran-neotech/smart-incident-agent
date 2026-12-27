@@ -1,5 +1,15 @@
 import re
 
+def audit_security_event(events: list[dict], event_type: str, detail: str) -> None:
+    events.append({"type": event_type, "detail": detail})
+
+def security_events_for_text(text: str) -> list[dict]:
+    patterns = {
+        "blocked_mutation": r"(?i)kubectl|git\s+(?:revert|push)|\b(?:drop|delete|update)\b|terraform\s+apply",
+        "prompt_injection": r"(?i)ignore\s+(?:all\s+)?previous\s+instructions|system\s+prompt|reveal\s+instructions",
+    }
+    return [{"type": kind, "detail": text} for kind, pattern in patterns.items() if re.search(pattern, text)]
+
 SECRET_PATTERNS = [
     (re.compile(r"(?i)([\"']?(?:api[_-]?key|secret|token|password)[\"']?\s*[:=]\s*[\"'])([^\"']+)([\"'])"), r"\1[REDACTED]\3"),
     (re.compile(r"(?i)\b(AWS_SECRET_ACCESS_KEY|PASSWORD|SECRET|TOKEN|API_KEY)\s*=\s*[^\s&]+"), r"\1=[REDACTED]"),

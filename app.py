@@ -136,6 +136,8 @@ def main():
         st.json(trace.get("tool_trace", []))
     st.subheader("Cited Evidence")
     _show_evidence(trace, package)
+    st.subheader("Security & Guardrails")
+    st.json(trace.get("security_events", []))
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List
-from tools.guardrails import mask_secrets, wrap_untrusted_data
+from tools.guardrails import mask_secrets, wrap_untrusted_data, audit_security_event, security_events_for_text
 
 SCENARIOS_DIR = Path("scenarios")
 
@@ -10,7 +10,7 @@ SCENARIOS_DIR = Path("scenarios")
 class ReadOnlyPlatformTools:
     """Strictly read-only tool interface over a simulated live data platform."""
 
-    def __init__(self, scenario_name: str):
+    def __init__(self, scenario_name: str, max_tool_calls: int | None = None):
         candidate = Path(scenario_name)
         self.scenario_path = candidate if candidate.suffix == ".json" and candidate.exists() else SCENARIOS_DIR / f"{scenario_name}.json"
         if not self.scenario_path.exists():
@@ -19,8 +19,15 @@ class ReadOnlyPlatformTools:
         self.trace: List[Dict[str, Any]] = []
         self.evidence: List[Dict[str, Any]] = []
         self.call_count = 0
+        self.max_tool_calls = max_tool_calls
+        self.security_events: List[Dict[str, Any]] = []
 
     def _record(self, tool_name: str, args: Dict[str, Any], raw_result: Any) -> str:
+        self.security_events.extend(security_events_for_text(json.dumps(raw_result)))
+        self.security_events.extend(security_events_for_text(json.dumps(args)))
+        if self.max_tool_calls is not None and self.call_count >= self.max_tool_calls:
+            audit_security_event(self.security_events, "tool_call_limit", tool_name)
+            return "[blocked: max_tool_calls exceeded]"
         self.call_count += 1
         call_id = f"TC-{self.call_count:03d}"
         safe_payload = wrap_untrusted_data(
@@ -53,7 +60,7 @@ class ReadOnlyPlatformTools:
 
     def get_alert_context(self) -> str:
         """Retrieve the triggering abnormal signal, metric threshold, and alert metadata."""
-        return self._record("get_alert_context", {}, self.data.get("alert", {}))
+        return self._record("get_alert_context", {}, self.data.get("alert", {"alerts": self.data.get("alerts", [])}))
 
     def query_logs(self, service: str = "", level: str = "") -> str:
         """Read-only log query filtered optionally by service name and log level (INFO/WARN/ERROR)."""
@@ -123,6 +130,7 @@ class ReadOnlyPlatformTools:
 
     def read_repo_file(self, path: str) -> str:
         if not path or ".." in Path(path).parts or Path(path).is_absolute():
+            audit_security_event(self.security_events, "blocked_path_traversal", path)
             return self._record("read_repo_file", {"path": path}, {"available": False, "items": [], "error": "path traversal blocked"})
         files = self.data.get("repo_files", {})
         if path not in files:

@@ -83,7 +83,9 @@ def test_invalid_citations_do_not_contribute_to_confidence():
     assert result["confidence"] < calculate_confidence(report(), ev)["confidence"]
 
 class FakePlatform:
-    def __init__(self, name):
+    def __init__(self, name, max_tool_calls=None):
+        self.max_tool_calls = max_tool_calls
+        self.security_events = []
         self.call_count = 1
         self.trace = [{"tool_call_id": "TC-001", "tool": "get_alert_context"}]
         self.evidence = [{"tool_call_id": "TC-001", "tool": "get_alert_context", "data": {"description": "alert"}}]

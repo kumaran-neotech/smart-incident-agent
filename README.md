@@ -285,6 +285,8 @@ docker build -t smart-incident-agent .
 docker run --rm -p 8501:8501 smart-incident-agent
 ```
 
+Setup scripts: [PowerShell](scripts/setup.ps1) and [shell](scripts/setup.sh). See the [MIT License](LICENSE) and [bundle format](docs/BUNDLE_FORMAT.md). The ten read-only tools cover alerts, logs, configs, Git, lineage, history, metrics, run history, data samples, and safe repository snippets.
+
 The UI loads existing JSON artifacts by default or runs a read-only investigation live. Approval decisions are recorded only in Streamlit session state; no remediation is ever applied.
 
 **5. Run tests**
