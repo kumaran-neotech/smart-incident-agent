@@ -6,58 +6,59 @@
 |---|---|
 | Verdict | `REAL_INCIDENT` |
 | Severity | `HIGH` |
-| Failure Domain | data pipeline schema |
-| Confidence | `0.87` — 7 direct, 6 supporting, and 1 historical evidence items cited. Missing evidence reduces certainty. |
-| Root Cause | API rate limiting or an upstream dependency failure is indicated by retrieved evidence. [TC-001], [TC-002], [TC-003], [TC-004], [TC-005], [TC-006], [TC-007], [TC-008], [TC-009], [TC-010], [TC-011], [TC-012], [TC-013], [TC-014] |
-| Proposed Remediation | **PROPOSED — NOT APPLIED:** Do not remediate automatically; retrieve the missing evidence and have a human review. |
+| Failure Domain | external_dependency_rate_limit |
+| Confidence | `0.79` — 2 direct, 1 supporting, and 0 historical evidence items cited. |
+| Root Cause | The shipping_quote_loader service is exceeding the carrier API rate limit, resulting in 429 errors [TC-002] and a quote request error rate of 0.42 [TC-001]. |
+| Proposed Remediation | **PROPOSED — NOT APPLIED:** Implement backoff and jitter strategies, add request batching or rate limiting on outbound requests to the carrier API, or request a rate limit quota increase from the carrier. |
 | Human Approval Gate | `[ ] APPROVE`  `[ ] REJECT`  `[ ] SEND_BACK` |
 
-Model: `python-evidence-fallback` · Tool calls: `14` · Tokens: `None`
+Model: `gemini-2.5-flash` · Tool calls: `6` · Tokens: `2546`
 
 <details><summary>Causal Chain</summary>
 
-1. The alert reported the affected data-quality symptom [TC-009].
-2. Logs reported the missing field [TC-010].
-3. Configuration still references the missing field [TC-011].
+1. Requests sent to the external carrier API exceed the allowed rate limit [TC-002]
+2. Carrier API responds with 429 Rate Limit Exceeded errors [TC-002]
+3. shipping_quote_loader experiences elevated error rates, triggering the alert [TC-001]
 
 </details>
 
 <details><summary>Hypotheses Evaluated</summary>
 
-- `None` **CONFIRMED** — API rate limiting or an upstream dependency failure is indicated by retrieved evidence. (supporting: TC-001, TC-002, TC-003, TC-004, TC-005, TC-006, TC-007, TC-008, TC-009, TC-010, TC-011, TC-012, TC-013, TC-014; contradicting: None; 14 supporting; 0 contradicting)
+- `None` **CONFIRMED** — The service is failing due to carrier API rate limiting (supporting: None; contradicting: None; 0 supporting; 0 contradicting)
 
 </details>
 
 <details><summary>Timeline</summary>
 
-- **2026-12-22T11:00:00Z** [TC-009]: Shipping quote requests are failing at an elevated rate.
+- **2026-12-22T10:59:58Z** [TC-002]: Carrier API returned 429 rate limit exceeded error
+- **2026-12-22T11:00:00Z** [TC-001]: Quote request error rate spiked to 0.42 exceeding the 0.01 threshold
 
 </details>
 
 <details><summary>Risks, Validation, and Rollback</summary>
 
-**Impact & Blast Radius:** No impact is asserted by the fallback beyond the retrieved records.
+**Impact & Blast Radius:** Affects shipping_quote_loader and downstream checkout flows [TC-005] where shipping quotes are required.
 
 **Risks**
-- Changing alert policy without validating downstream impact could hide a real incident.
+- Slower response times for shipping quotes if backoff/throttling is introduced
+- Continued checkout failures if upstream order placement attempts depend on these quotes
 
 **Validation**
-- Review the cited tool-call evidence and verify the relevant service metrics independently.
+- Monitor quote_request_error_rate metric to ensure it drops below the 0.01 threshold
+- Verify carrier API logs for absence of 429 errors
 
-**Rollback:** Any approved alert-policy change must have its prior configuration restored by a human operator.
+**Rollback:** Revert any configuration changes to retry or backoff policies if quote generation completely stalls.
 
 </details>
 
 <details><summary>Missing Evidence</summary>
 
-- Downstream impact should be verified independently before remediation.
-- A log contained instruction-like text and was excluded from causal reasoning.
+- None
 
 </details>
 
 <details><summary>Investigation Loop Trace</summary>
 
-- initial investigation pass: provider unavailable
-- loop-back: deterministic evidence re-evaluation: REAL_INCIDENT
+- initial investigation pass: REAL_INCIDENT
 
 </details>

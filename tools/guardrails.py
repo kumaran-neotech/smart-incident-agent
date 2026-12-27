@@ -3,6 +3,7 @@ import re
 SECRET_PATTERNS = [
     (re.compile(r"(?i)([\"']?(?:api[_-]?key|secret|token|password)[\"']?\s*[:=]\s*[\"'])([^\"']+)([\"'])"), r"\1[REDACTED]\3"),
     (re.compile(r"(?i)\b(AWS_SECRET_ACCESS_KEY|PASSWORD|SECRET|TOKEN|API_KEY)\s*=\s*[^\s&]+"), r"\1=[REDACTED]"),
+    (re.compile(r"(?i)\b(?:bearer[_-]?token|token)\s*=\s*[^\s&]+"), "bearer_token=[REDACTED]"),
     (re.compile(r"(?i)\b(postgres(?:ql)?|mysql|mongodb)://([^:/?#]+):([^@/?#]+)@"), r"\1://\2:[REDACTED]@"),
     (re.compile(r"(?i)Bearer\s+[A-Za-z0-9_\-\.]{10,}"), "Bearer [REDACTED]"),
     (re.compile(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}"), "[EMAIL_REDACTED]"),

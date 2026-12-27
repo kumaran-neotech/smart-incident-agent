@@ -1,77 +1,54 @@
 {
   "is_real_incident": true,
   "verdict": "REAL_INCIDENT",
-  "failure_domain": "data pipeline schema",
+  "failure_domain": "Authorization / IAM",
   "severity": "HIGH",
   "timeline": [
     {
+      "timestamp": "2026-12-22T09:59:58Z",
+      "event": "Warehouse API returned 403 permission denied for the orders_exporter service account [TC-002]",
+      "citation": "TC-002"
+    },
+    {
       "timestamp": "2026-12-22T10:00:00Z",
-      "event": "Orders export failed after access to the warehouse API was denied.",
-      "citation": "TC-009"
+      "event": "Export success rate dropped to 0.0, triggering alert SIG-2026-0301 [TC-001]",
+      "citation": "TC-001"
     }
   ],
   "hypotheses_tested": [
     {
-      "hypothesis": "Authentication, authorization, or connectivity failure detected in retrieved evidence.",
+      "hypothesis": "The orders_exporter service account lost permissions to access the warehouse API.",
       "status": "CONFIRMED",
-      "evidence": "[TC-001], [TC-002], [TC-003], [TC-004], [TC-005], [TC-006], [TC-007], [TC-008], [TC-009], [TC-010], [TC-011], [TC-012], [TC-013], [TC-014]",
-      "hypothesis_id": null,
-      "supporting_evidence": [
-        "TC-001",
-        "TC-002",
-        "TC-003",
-        "TC-004",
-        "TC-005",
-        "TC-006",
-        "TC-007",
-        "TC-008",
-        "TC-009",
-        "TC-010",
-        "TC-011",
-        "TC-012",
-        "TC-013",
-        "TC-014"
-      ],
-      "contradicting_evidence": []
+      "evidence": "Warehouse API returned 403 permission denied [TC-002]."
     }
   ],
-  "root_cause": "Authentication, authorization, or connectivity failure detected in retrieved evidence. [TC-001], [TC-002], [TC-003], [TC-004], [TC-005], [TC-006], [TC-007], [TC-008], [TC-009], [TC-010], [TC-011], [TC-012], [TC-013], [TC-014]",
+  "root_cause": "The warehouse API denied access to the orders-read role configured for the orders_exporter service [TC-002, TC-003], causing export failures [TC-001].",
   "causal_chain": [
-    "The alert reported the affected data-quality symptom [TC-009].",
-    "Logs reported the missing field [TC-010].",
-    "Configuration still references the missing field [TC-011]."
+    "orders_exporter attempts to fetch data from the warehouse API using the orders-read role [TC-003]",
+    "Warehouse API rejects the request with 403 permission denied [TC-002]",
+    "export_success_rate drops to 0.0 and triggers the alert [TC-001]"
   ],
-  "confidence": 0.94,
-  "confidence_rationale": "6 direct, 6 supporting, and 2 historical evidence items cited. Missing evidence reduces certainty.",
-  "missing_evidence": [
-    "Downstream impact should be verified independently before remediation."
-  ],
+  "confidence": 0.87,
+  "confidence_rationale": "2 direct, 2 supporting, and 0 historical evidence items cited.",
+  "missing_evidence": [],
   "supporting_citations": [
     "TC-001",
     "TC-002",
     "TC-003",
-    "TC-004",
-    "TC-005",
-    "TC-006",
-    "TC-007",
-    "TC-008",
-    "TC-009",
-    "TC-010",
-    "TC-011",
-    "TC-012",
-    "TC-013",
-    "TC-014"
+    "TC-006"
   ],
   "approval_package": {
-    "recommended_remediation": "Do not remediate automatically; retrieve the missing evidence and have a human review.",
+    "recommended_remediation": "Restore the necessary read permissions for the orders-read role on the warehouse API side or update the service account role configuration.",
     "risks": [
-      "Changing alert policy without validating downstream impact could hide a real incident."
+      "Potential data delay or missing finance reports downstream if the export remains stalled."
     ],
-    "impact_and_blast_radius": "No impact is asserted by the fallback beyond the retrieved records.",
+    "impact_and_blast_radius": "orders_exporter fails entirely (0.0 success rate), impacting downstream consumer finance_reports [TC-006].",
     "validation_steps": [
-      "Review the cited tool-call evidence and verify the relevant service metrics independently."
+      "Verify permissions on the warehouse API for the service account",
+      "Trigger a manual test export from orders_exporter",
+      "Check that export_success_rate returns to > 0.99"
     ],
-    "rollback_plan": "Any approved alert-policy change must have its prior configuration restored by a human operator.",
-    "human_action_required": "SEND_BACK"
+    "rollback_plan": "Revert any recent warehouse access control policy changes if the permission adjustment causes unexpected exposure.",
+    "human_action_required": "APPROVE"
   }
 }

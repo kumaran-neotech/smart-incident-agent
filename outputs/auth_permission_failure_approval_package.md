@@ -6,57 +6,59 @@
 |---|---|
 | Verdict | `REAL_INCIDENT` |
 | Severity | `HIGH` |
-| Failure Domain | data pipeline schema |
-| Confidence | `0.94` — 6 direct, 6 supporting, and 2 historical evidence items cited. Missing evidence reduces certainty. |
-| Root Cause | Authentication, authorization, or connectivity failure detected in retrieved evidence. [TC-001], [TC-002], [TC-003], [TC-004], [TC-005], [TC-006], [TC-007], [TC-008], [TC-009], [TC-010], [TC-011], [TC-012], [TC-013], [TC-014] |
-| Proposed Remediation | **PROPOSED — NOT APPLIED:** Do not remediate automatically; retrieve the missing evidence and have a human review. |
+| Failure Domain | Authorization / IAM |
+| Confidence | `0.87` — 2 direct, 2 supporting, and 0 historical evidence items cited. |
+| Root Cause | The warehouse API denied access to the orders-read role configured for the orders_exporter service [TC-002, TC-003], causing export failures [TC-001]. |
+| Proposed Remediation | **PROPOSED — NOT APPLIED:** Restore the necessary read permissions for the orders-read role on the warehouse API side or update the service account role configuration. |
 | Human Approval Gate | `[ ] APPROVE`  `[ ] REJECT`  `[ ] SEND_BACK` |
 
-Model: `gemini-3.5-flash-lite` · Tool calls: `14` · Tokens: `2315`
+Model: `gemini-2.5-flash` · Tool calls: `6` · Tokens: `2517`
 
 <details><summary>Causal Chain</summary>
 
-1. The alert reported the affected data-quality symptom [TC-009].
-2. Logs reported the missing field [TC-010].
-3. Configuration still references the missing field [TC-011].
+1. orders_exporter attempts to fetch data from the warehouse API using the orders-read role [TC-003]
+2. Warehouse API rejects the request with 403 permission denied [TC-002]
+3. export_success_rate drops to 0.0 and triggers the alert [TC-001]
 
 </details>
 
 <details><summary>Hypotheses Evaluated</summary>
 
-- `None` **CONFIRMED** — Authentication, authorization, or connectivity failure detected in retrieved evidence. (supporting: TC-001, TC-002, TC-003, TC-004, TC-005, TC-006, TC-007, TC-008, TC-009, TC-010, TC-011, TC-012, TC-013, TC-014; contradicting: None; 14 supporting; 0 contradicting)
+- `None` **CONFIRMED** — The orders_exporter service account lost permissions to access the warehouse API. (supporting: None; contradicting: None; 0 supporting; 0 contradicting)
 
 </details>
 
 <details><summary>Timeline</summary>
 
-- **2026-12-22T10:00:00Z** [TC-009]: Orders export failed after access to the warehouse API was denied.
+- **2026-12-22T09:59:58Z** [TC-002]: Warehouse API returned 403 permission denied for the orders_exporter service account [TC-002]
+- **2026-12-22T10:00:00Z** [TC-001]: Export success rate dropped to 0.0, triggering alert SIG-2026-0301 [TC-001]
 
 </details>
 
 <details><summary>Risks, Validation, and Rollback</summary>
 
-**Impact & Blast Radius:** No impact is asserted by the fallback beyond the retrieved records.
+**Impact & Blast Radius:** orders_exporter fails entirely (0.0 success rate), impacting downstream consumer finance_reports [TC-006].
 
 **Risks**
-- Changing alert policy without validating downstream impact could hide a real incident.
+- Potential data delay or missing finance reports downstream if the export remains stalled.
 
 **Validation**
-- Review the cited tool-call evidence and verify the relevant service metrics independently.
+- Verify permissions on the warehouse API for the service account
+- Trigger a manual test export from orders_exporter
+- Check that export_success_rate returns to > 0.99
 
-**Rollback:** Any approved alert-policy change must have its prior configuration restored by a human operator.
+**Rollback:** Revert any recent warehouse access control policy changes if the permission adjustment causes unexpected exposure.
 
 </details>
 
 <details><summary>Missing Evidence</summary>
 
-- Downstream impact should be verified independently before remediation.
+- None
 
 </details>
 
 <details><summary>Investigation Loop Trace</summary>
 
 - initial investigation pass: REAL_INCIDENT
-- loop-back: deterministic evidence re-evaluation: REAL_INCIDENT
 
 </details>

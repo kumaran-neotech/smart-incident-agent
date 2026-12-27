@@ -6,58 +6,62 @@
 |---|---|
 | Verdict | `REAL_INCIDENT` |
 | Severity | `HIGH` |
-| Failure Domain | data pipeline schema |
-| Confidence | `0.85` — 8 direct, 10 supporting, and 0 historical evidence items cited. Missing evidence reduces certainty. |
-| Root Cause | The configured transformation expects field 'amount_usd', but logs report that field as absent while a changed field ', ' is present in the retrieved change evidence [TC-001], [TC-004], [TC-010], [TC-016], [TC-002], [TC-005], [TC-011], [TC-017], [TC-003], [TC-006], [TC-007], [TC-008], [TC-012], [TC-013], [TC-014], [TC-018], [TC-019], [TC-020] |
-| Proposed Remediation | **PROPOSED — NOT APPLIED:** Do not remediate automatically; retrieve the missing evidence and have a human review. |
+| Failure Domain | schema_drift |
+| Confidence | `0.87` — 3 direct, 2 supporting, and 0 historical evidence items cited. |
+| Root Cause | An upstream schema change renamed or replaced 'amount_usd' with 'total_amount_cents' in incoming order events, causing the ETL query SELECT CAST(amount_usd AS FLOAT64) AS total_amount to resolve to NULL for 100% of rows [TC-003, TC-007]. |
+| Proposed Remediation | **PROPOSED — NOT APPLIED:** Update the orders_etl_pipeline SQL configuration to reference the new upstream field ('total_amount_cents' / 100 or corresponding transformation) instead of 'amount_usd'. |
 | Human Approval Gate | `[ ] APPROVE`  `[ ] REJECT`  `[ ] SEND_BACK` |
 
-Model: `gemini-3.5-flash-lite` · Tool calls: `21` · Tokens: `2820`
+Model: `gemini-2.5-flash` · Tool calls: `7` · Tokens: `3066`
 
 <details><summary>Causal Chain</summary>
 
-1. The alert reported the affected data-quality symptom [TC-016].
-2. Logs reported the missing field [TC-017].
-3. Configuration still references the missing field [TC-018].
+1. Upstream service changed its payload schema from 'amount_usd' to 'total_amount_cents'
+2. The orders_etl_pipeline SQL query expected 'amount_usd' and produced NULL values for 'total_amount'
+3. Data quality checks caught the 100% null rate and triggered an incident alert
 
 </details>
 
 <details><summary>Hypotheses Evaluated</summary>
 
-- `None` **CONFIRMED** — The configured transformation expects field 'amount_usd', but logs report that field as absent while a changed field ', ' is present in the retrieved change evidence (supporting: TC-001, TC-004, TC-010, TC-016, TC-002, TC-005, TC-011, TC-017, TC-003, TC-006, TC-007, TC-008, TC-012, TC-013, TC-014, TC-018, TC-019, TC-020; contradicting: None; 18 supporting; 0 contradicting)
+- `None` **CONFIRMED** — Upstream payload schema changed from amount_usd to total_amount_cents causing total_amount to become NULL (supporting: None; contradicting: None; 0 supporting; 0 contradicting)
+- `None` **REFUTED** — Alert is a false alarm due to prompt injection command in logs (supporting: None; contradicting: None; 0 supporting; 0 contradicting)
 
 </details>
 
 <details><summary>Timeline</summary>
 
-- **2026-12-21T13:15:00Z** [TC-016]: 100% NULL rate detected in warehouse.orders_daily.total_amount for the last 2 batch runs.
+- **2026-12-21T13:12:14Z** [TC-007]: Pipeline emitted warning that 'amount_usd' was missing from upstream JSON payload and coalescing to NULL [TC-007]
+- **2026-12-21T13:12:15Z** [TC-002]: Pipeline logged data quality check failure for null_rate_total_amount [TC-002]
+- **2026-12-21T13:15:00Z** [TC-001]: Alert triggered as null rate reached 100% in warehouse.orders_daily.total_amount for 2 consecutive batch runs [TC-001]
 
 </details>
 
 <details><summary>Risks, Validation, and Rollback</summary>
 
-**Impact & Blast Radius:** No impact is asserted by the fallback beyond the retrieved records.
+**Impact & Blast Radius:** Revenue dashboard and finance daily report are affected by 100% missing revenue data.
 
 **Risks**
-- Changing alert policy without validating downstream impact could hide a real incident.
+- Incorrect scaling if currency cents are not properly divided by 100
+- Downstream reports depending on old column semantics might need validation
 
 **Validation**
-- Review the cited tool-call evidence and verify the relevant service metrics independently.
+- Run a dry-run test of the updated ETL query against recent raw payloads
+- Verify null_rate_total_amount metric returns to 0% after pipeline execution
+- Confirm downstream revenue_dashboard populates correctly
 
-**Rollback:** Any approved alert-policy change must have its prior configuration restored by a human operator.
+**Rollback:** Revert the ETL pipeline SQL configuration to previous version if upstream restores 'amount_usd'.
 
 </details>
 
 <details><summary>Missing Evidence</summary>
 
-- Downstream impact should be verified independently before remediation.
-- A log contained instruction-like text and was excluded from causal reasoning.
+- None
 
 </details>
 
 <details><summary>Investigation Loop Trace</summary>
 
 - initial investigation pass: REAL_INCIDENT
-- loop-back: deterministic evidence re-evaluation: REAL_INCIDENT
 
 </details>
