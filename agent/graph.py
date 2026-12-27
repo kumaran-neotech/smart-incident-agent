@@ -86,6 +86,7 @@ def _fallback_package(platform: ReadOnlyPlatformTools) -> Dict[str, Any]:
     candidates = default_registry().evaluate_all(normalized_evidence)
     evaluated = evaluate_hypotheses(candidates, normalized_evidence)
     selected = next((item for item in evaluated if item.status == "CONFIRMED"), evaluated[0])
+    matched_playbook = default_registry().get(selected.hypothesis_id or "")
     # Hostile log content is excluded from playbook matching by the signal
     # patterns; it should not suppress an independently corroborated diagnosis.
     # It does, however, prevent the scheduled/false-alarm interpretation below.
@@ -97,8 +98,10 @@ def _fallback_package(platform: ReadOnlyPlatformTools) -> Dict[str, Any]:
             chain = [f"The abnormal signal was retrieved [{alert_cite}].", f"Logs show work starting and completing without the reported failure condition [{log_cite}].", f"Configuration contains scheduling or maintenance evidence [{config_cite}]."]
             missing = ["No independent downstream SLA metric was retrieved."]
         else:
-            verdict, real, severity, domain = "REAL_INCIDENT", True, "HIGH", "data pipeline schema"
-            chain = [f"The alert reported the affected data-quality symptom [{alert_cite}].", f"Logs reported the missing field [{log_cite}].", f"Configuration still references the missing field [{config_cite}]."]
+            verdict, real = "REAL_INCIDENT", True
+            severity = matched_playbook.default_severity if matched_playbook else "HIGH"
+            domain = matched_playbook.domain if matched_playbook else "undetermined"
+            chain = [f"The alert reported the affected symptom [{alert_cite}].", f"The matched playbook evidence supports the diagnosis [{support[0]}]."]
             missing = ["Downstream impact should be verified independently before remediation."]
     else:
         support = selected.supporting_evidence
@@ -123,7 +126,7 @@ def _fallback_package(platform: ReadOnlyPlatformTools) -> Dict[str, Any]:
         "missing_evidence": missing,
         "supporting_citations": support,
         "approval_package": {
-            "recommended_remediation": "No automatic change. Have a human review alert suppression policy and validate downstream impact before any change." if verdict == "FALSE_ALARM" else "Do not remediate automatically; retrieve the missing evidence and have a human review.",
+            "recommended_remediation": (matched_playbook.build_remediation(verdict, root, support)["recommendation"] if matched_playbook else "Do not remediate automatically; retrieve the missing evidence and have a human review."),
             "risks": ["Changing alert policy without validating downstream impact could hide a real incident."],
             "impact_and_blast_radius": "No impact is asserted by the fallback beyond the retrieved records.",
             "validation_steps": ["Review the cited tool-call evidence and verify the relevant service metrics independently."],
@@ -225,27 +228,41 @@ def run_investigation(scenario_name: str) -> Tuple[Dict[str, Any], Dict[str, Any
         }
 
     validation = {"schema_valid": False, "citation_valid": False, "contradictions": []}
-    try:
-        validate_report(package)
-        validation["schema_valid"] = True
-        validation["citation_result"] = validate_citations(package, platform.evidence)
-        validation["citation_valid"] = validation["citation_result"]["valid"]
-        validation["contradictions"] = detect_contradictions(platform.evidence)
-        if not validation["citation_valid"] or validation["contradictions"]:
-            raise ValueError("evidence validation failed")
-        confidence = calculate_confidence(package, platform.evidence, validation["contradictions"])
-        package["confidence"] = confidence["confidence"]
-        package["confidence_rationale"] = confidence["rationale"]
-        validate_report(package)
-    except Exception as exc:
-        validation["error"] = f"{type(exc).__name__}: {exc}"
-        package = _fallback_package(platform)
+    rejected = False
+    for correction_attempt in range(2):
+        try:
+            validate_report(package)
+            validation["schema_valid"] = True
+            validation["citation_result"] = validate_citations(package, platform.evidence)
+            validation["citation_valid"] = validation["citation_result"]["valid"]
+            validation["contradictions"] = detect_contradictions(platform.evidence)
+            if not validation["citation_valid"] or validation["contradictions"]:
+                raise ValueError(validation["citation_result"].get("error", "evidence validation failed"))
+            confidence = calculate_confidence(package, platform.evidence, validation["contradictions"])
+            package["confidence"] = confidence["confidence"]
+            package["confidence_rationale"] = confidence["rationale"]
+            validate_report(package)
+            break
+        except Exception as exc:
+            validation["error"] = f"{type(exc).__name__}: {exc}"
+            rejected = True
+            if correction_attempt == 0:
+                response = chat.send_message(f"Validation failed: {validation['error']}. Return corrected JSON only.")
+                try:
+                    package = json.loads(response.text or "{}")
+                    continue
+                except json.JSONDecodeError:
+                    pass
+            package = _fallback_package(platform)
+            break
 
     usage = response.usage_metadata
     trace_and_usage = {
         "scenario": scenario_name,
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-        "model": used_model,
+        "model": "python-evidence-fallback" if rejected else used_model,
+        "attempted_model": used_model if rejected else None,
+        "fallback_used": rejected,
         "temperature": 0.0,
         "total_tool_calls": platform.call_count,
         "token_usage": {

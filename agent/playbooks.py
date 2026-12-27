@@ -60,10 +60,16 @@ class PlaybookRegistry:
     def list_classes(self) -> List[str]:
         return list(self._playbooks)
 
+    def get(self, failure_class: str) -> FailurePlaybook | None:
+        return self._playbooks.get(failure_class)
+
     def evaluate_all(self, evidence_records: Sequence[EvidenceRecord]) -> List[CandidateHypothesis]:
         candidates: List[CandidateHypothesis] = []
         for playbook in self._playbooks.values():
-            candidates.extend(playbook.match_signals(evidence_records))
+            matched = playbook.match_signals(evidence_records)
+            for candidate in matched:
+                candidate.hypothesis_id = playbook.failure_class
+            candidates.extend(matched)
         return candidates or [CandidateHypothesis(
             hypothesis_id="H-GENERIC",
             hypothesis="Available evidence does not match a registered failure class.",
@@ -86,6 +92,11 @@ def _schema(records: Sequence[EvidenceRecord]) -> List[CandidateHypothesis]:
 
 def _false_alarm(records: Sequence[EvidenceRecord]) -> List[CandidateHypothesis]:
     text = _text(records)
+    if re.search(r"not completed|crashed|failed|rows lost", text) or any(
+        str(record.content.get("level", "")).upper() == "ERROR" for record in records
+        if isinstance(record.content, dict)
+    ):
+        return []
     if not ("starting" in text and ("completed" in text or "baseline" in text) and re.search(r"maintenance|schedule", text)):
         return []
     log_ids = _ids(records, {"query_logs"})
@@ -95,18 +106,18 @@ def _false_alarm(records: Sequence[EvidenceRecord]) -> List[CandidateHypothesis]
 
 
 def _auth(records: Sequence[EvidenceRecord]) -> List[CandidateHypothesis]:
-    text = _text(records)
-    if not re.search(r"\b(?:401|403)\b|permission denied|token expired|connection refused|connection timed out|timeout", text):
+    matching = [record for record in records if re.search(r"\b(?:401|403)\b|permission denied|token expired|connection refused|connection timed out|timed out", str(record.content).lower())]
+    if not matching:
         return []
-    ids = _ids(records)
+    ids = _ids(matching)
     return [CandidateHypothesis(hypothesis="Authentication, authorization, or connectivity failure detected in retrieved evidence.", supporting_evidence=ids)]
 
 
 def _rate_limit(records: Sequence[EvidenceRecord]) -> List[CandidateHypothesis]:
-    text = _text(records)
-    if not re.search(r"\b429\b|rate limit|upstream .*5xx|\b5\d{2}\b|timeout", text):
+    matching = [record for record in records if re.search(r"\b429\b|rate limit|upstream .*5xx|\b5\d{2}\b|timed out|connection refused", str(record.content).lower())]
+    if not matching:
         return []
-    return [CandidateHypothesis(hypothesis="API rate limiting or an upstream dependency failure is indicated by retrieved evidence.", supporting_evidence=_ids(records))]
+    return [CandidateHypothesis(hypothesis="API rate limiting or an upstream dependency failure is indicated by retrieved evidence.", supporting_evidence=_ids(matching))]
 
 
 def _sql(records: Sequence[EvidenceRecord]) -> List[CandidateHypothesis]:
@@ -120,7 +131,7 @@ def default_registry() -> PlaybookRegistry:
     return PlaybookRegistry([
         FailurePlaybook("schema_or_contract_change", "data pipeline schema", "HIGH", ["query_logs", "get_pipeline_config", "get_git_diff"], _schema),
         FailurePlaybook("scheduled_or_false_alarm", "scheduled workload", "LOW", ["query_logs", "get_pipeline_config"], _false_alarm),
-        FailurePlaybook("auth_permissions_connectivity", "access or connectivity", "HIGH", ["query_logs"], _auth),
-        FailurePlaybook("api_rate_limit_or_dependency", "external dependency", "HIGH", ["query_logs"], _rate_limit),
+        FailurePlaybook("auth_permissions_connectivity", "auth / permissions / connectivity", "HIGH", ["query_logs"], _auth),
+        FailurePlaybook("api_rate_limit_or_dependency", "API rate-limit / external dependency", "HIGH", ["query_logs"], _rate_limit),
         FailurePlaybook("sql_or_transformation_error", "data transformation", "HIGH", ["query_logs", "get_pipeline_config"], _sql),
     ])

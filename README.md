@@ -271,6 +271,14 @@ python run.py --scenario api_rate_limit_injection
 
 Gemini uses `gemini-2.5-flash` first, `gemini-3.5-flash-lite` as fallback, and `temperature=0.0`. Without a usable API key, the deterministic Python playbook fallback runs automatically.
 
+Launch the live human-review UI:
+
+```bash
+streamlit run app.py
+```
+
+The UI loads existing JSON artifacts by default or runs a read-only investigation live. Approval decisions are recorded only in Streamlit session state; no remediation is ever applied.
+
 **5. Run tests**
 
 ```bash
