@@ -64,6 +64,8 @@ class InvestigationReport(BaseModel):
     missing_evidence: List[str]
     supporting_citations: List[str]
     approval_package: ApprovalPackage
+    first_affected_component: Optional[str] = None
+    severity_justification: Optional[str] = None
 
     @field_validator("confidence")
     @classmethod

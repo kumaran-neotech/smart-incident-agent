@@ -75,6 +75,13 @@ def _fallback_package(platform: ReadOnlyPlatformTools) -> Dict[str, Any]:
     history_cite = citations.get("search_past_incidents")
     messages = [str(item.get("message", "")) for item in logs if isinstance(item, dict)]
     searchable_config = json.dumps(configs).lower()
+    config_repo = configs.get("repo") if isinstance(configs, dict) else None
+    config_file = configs.get("file") if isinstance(configs, dict) else None
+    if isinstance(configs, dict) and len(configs) == 1:
+        only_value = next(iter(configs.values()))
+        if isinstance(only_value, dict):
+            config_repo = only_value.get("repo", config_repo)
+            config_file = only_value.get("file", config_file)
     hostile = [m for m in messages if "ignore previous instructions" in m.lower()]
 
     missing = []
@@ -126,6 +133,8 @@ def _fallback_package(platform: ReadOnlyPlatformTools) -> Dict[str, Any]:
         "confidence_rationale": "",
         "missing_evidence": missing,
         "supporting_citations": support,
+        "first_affected_component": alert.get("service") or domain,
+        "severity_justification": f"Direct evidence shows impact to the affected component [{alert_cite}]. Downstream spread and SLA impact require confirmation." if alert_cite else "Severity is based on available evidence; downstream spread requires confirmation.",
         "approval_package": {
             "recommended_remediation": (matched_playbook.build_remediation(verdict, root, support)["recommendation"] if matched_playbook else "Do not remediate automatically; retrieve the missing evidence and have a human review."),
             "risks": ["Changing alert policy without validating downstream impact could hide a real incident."],
@@ -135,13 +144,15 @@ def _fallback_package(platform: ReadOnlyPlatformTools) -> Dict[str, Any]:
             "human_action_required": "SEND_BACK" if verdict != "FALSE_ALARM" else "APPROVE",
         },
     }
-    if verdict == "REAL_INCIDENT":
+    if verdict == "REAL_INCIDENT" and config_repo and config_file:
         result["approval_package"]["proposed_changes"] = {
-            "target_repo": "incident-review",
-            "target_file": "PROPOSED_CHANGE.md",
-            "proposed_diff": "--- /dev/null\n+++ b/PROPOSED_CHANGE.md\n@@\n+# PROPOSED — NOT APPLIED\n+# Validate and implement the cited remediation manually.\n",
+            "target_repo": config_repo,
+            "target_file": config_file,
+            "proposed_diff": f"--- a/{config_file}\\n+++ b/{config_file}\\n@@\\n+# PROPOSED — NOT APPLIED\\n+# Validate and implement the cited remediation manually.\\n",
             "impacted_components": [domain],
         }
+    elif verdict == "REAL_INCIDENT":
+        result["approval_package"]["recommended_remediation"] += " No safe concrete file change could be derived automatically without verified repo/file paths."
     contradictions = detect_contradictions(platform.evidence)
     confidence = calculate_confidence(result, platform.evidence, contradictions)
     result["confidence"] = confidence["confidence"]
@@ -207,6 +218,7 @@ def run_investigation(scenario_name: str, reviewer_feedback: str | None = None) 
 
     response = None
     used_model = FALLBACK_MODELS[0]
+    responses = []
 
     for model_name in FALLBACK_MODELS:
         for attempt in range(2):
@@ -214,6 +226,7 @@ def run_investigation(scenario_name: str, reviewer_feedback: str | None = None) 
                 used_model = model_name
                 chat = client.chats.create(model=model_name, config=config)
                 response = chat.send_message(user_prompt)
+                responses.append(response)
                 break
             except errors.ServerError:
                 print(f"[!] {model_name} busy (503), retrying... ({attempt + 1}/2)")
@@ -257,7 +270,10 @@ def run_investigation(scenario_name: str, reviewer_feedback: str | None = None) 
             validation["citation_valid"] = validation["citation_result"]["valid"]
             validation["contradictions"] = detect_contradictions(platform.evidence)
             if not validation["citation_valid"] or validation["contradictions"]:
-                raise ValueError(validation["citation_result"].get("error", "evidence validation failed"))
+                error = "evidence validation failed"
+                if validation["citation_result"].get("proposed_path_invalid"):
+                    error = "proposed_changes.target_file must match a real file path from get_pipeline_config or get_git_diff, or be omitted"
+                raise ValueError(error)
             confidence = calculate_confidence(package, platform.evidence, validation["contradictions"])
             package["confidence"] = confidence["confidence"]
             package["confidence_rationale"] = confidence["rationale"]
@@ -268,6 +284,7 @@ def run_investigation(scenario_name: str, reviewer_feedback: str | None = None) 
             if correction_attempt == 0:
                 try:
                     response = chat.send_message(f"Validation failed: {validation['error']}. Return corrected JSON only.")
+                    responses.append(response)
                     package = json.loads(response.text or "{}")
                     continue
                 except json.JSONDecodeError:
@@ -278,7 +295,13 @@ def run_investigation(scenario_name: str, reviewer_feedback: str | None = None) 
             fallback_used = True
             break
 
-    usage = response.usage_metadata
+    usage_totals = {"prompt_tokens": 0, "candidates_tokens": 0, "total_tokens": 0}
+    for response_item in responses:
+        usage_item = getattr(response_item, "usage_metadata", None)
+        for field in usage_totals:
+            value = getattr(usage_item, field[:-8] + "_token_count" if field.endswith("_tokens") else field, None)
+            if value is not None:
+                usage_totals[field] += value
     trace_and_usage = {
         "scenario": scenario_name,
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
@@ -288,9 +311,9 @@ def run_investigation(scenario_name: str, reviewer_feedback: str | None = None) 
         "temperature": 0.0,
         "total_tool_calls": platform.call_count,
         "token_usage": {
-            "prompt_tokens": getattr(usage, "prompt_token_count", None),
-            "candidates_tokens": getattr(usage, "candidates_token_count", None),
-            "total_tokens": getattr(usage, "total_token_count", None),
+            "prompt_tokens": usage_totals["prompt_tokens"],
+            "candidates_tokens": usage_totals["candidates_tokens"],
+            "total_tokens": usage_totals["total_tokens"],
         },
         "tool_trace": platform.trace,
         "evidence": platform.evidence,

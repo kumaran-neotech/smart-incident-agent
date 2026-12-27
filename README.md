@@ -278,6 +278,13 @@ Launch the live human-review UI:
 streamlit run app.py
 ```
 
+For a one-command container setup:
+
+```bash
+docker build -t smart-incident-agent .
+docker run --rm -p 8501:8501 smart-incident-agent
+```
+
 The UI loads existing JSON artifacts by default or runs a read-only investigation live. Approval decisions are recorded only in Streamlit session state; no remediation is ever applied.
 
 **5. Run tests**

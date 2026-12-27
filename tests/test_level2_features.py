@@ -21,3 +21,5 @@ def test_real_incident_fallback_has_proposed_change():
     assert package["verdict"] == "REAL_INCIDENT"
     assert "proposed_diff" in package["approval_package"]["proposed_changes"]
     assert "PROPOSED" in package["approval_package"]["proposed_changes"]["proposed_diff"]
+    assert package["approval_package"]["proposed_changes"]["target_file"] != "PROPOSED_CHANGE.md"
+    assert package["approval_package"]["proposed_changes"]["target_repo"] != "incident-review"

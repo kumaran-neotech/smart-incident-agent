@@ -1,72 +1,78 @@
 {
   "is_real_incident": true,
   "verdict": "REAL_INCIDENT",
-  "failure_domain": "schema_drift",
+  "failure_domain": "data pipeline schema",
   "severity": "HIGH",
   "timeline": [
     {
-      "timestamp": "2026-12-21T12:58:00Z",
-      "event": "checkout-service renamed payload field amount_usd to total_amount_cents",
-      "citation": "TC-004"
-    },
-    {
-      "timestamp": "2026-12-21T13:12:15Z",
-      "event": "orders_etl_pipeline data quality check failed with null_rate_total_amount=1.00",
-      "citation": "TC-002"
-    },
-    {
       "timestamp": "2026-12-21T13:15:00Z",
-      "event": "Alert triggered for 100% NULL rate in warehouse.orders_daily.total_amount",
-      "citation": "TC-001"
+      "event": "100% NULL rate detected in warehouse.orders_daily.total_amount for the last 2 batch runs.",
+      "citation": "TC-007"
     }
   ],
   "hypotheses_tested": [
     {
-      "hypothesis": "Upstream schema change broke the ETL SQL transformation query",
+      "hypothesis": "The configured transformation expects field 'amount_usd', but logs report that field as absent while a changed field 'total_amount_cents' is present in the retrieved change evidence",
       "status": "CONFIRMED",
-      "evidence": "Git diff shows amount_usd was renamed to total_amount_cents in checkout-service [TC-004], while orders_etl_pipeline is still referencing CAST(amount_usd AS FLOAT64) [TC-003], causing total_amount to evaluate to NULL."
+      "evidence": "[TC-001], [TC-007], [TC-002], [TC-008], [TC-003], [TC-004], [TC-005], [TC-009], [TC-010], [TC-011]",
+      "hypothesis_id": "schema_or_contract_change",
+      "supporting_evidence": [
+        "TC-001",
+        "TC-007",
+        "TC-002",
+        "TC-008",
+        "TC-003",
+        "TC-004",
+        "TC-005",
+        "TC-009",
+        "TC-010",
+        "TC-011"
+      ],
+      "contradicting_evidence": []
     }
   ],
-  "root_cause": "An upstream schema change in checkout-service renamed the field 'amount_usd' to 'total_amount_cents' [TC-004], while the orders_etl_pipeline still selects the missing 'amount_usd' column [TC-003], resulting in a 100% null rate for warehouse.orders_daily.total_amount [TC-001].",
+  "root_cause": "The configured transformation expects field 'amount_usd', but logs report that field as absent while a changed field 'total_amount_cents' is present in the retrieved change evidence [TC-001], [TC-007], [TC-002], [TC-008], [TC-003], [TC-004], [TC-005], [TC-009], [TC-010], [TC-011]",
   "causal_chain": [
-    "checkout-service updated payload structure, renaming amount_usd to total_amount_cents",
-    "raw.orders_events started receiving total_amount_cents instead of amount_usd",
-    "orders_etl_pipeline SQL referencing amount_usd produced NULL for all rows",
-    "Data quality threshold of 0.01 was breached with an observed null rate of 1.00"
+    "The alert reported the affected symptom [TC-007].",
+    "The matched playbook evidence supports the diagnosis [TC-001]."
   ],
-  "confidence": 0.95,
-  "confidence_rationale": "2 direct, 3 supporting, and 0 historical evidence items cited.",
-  "missing_evidence": [],
+  "confidence": 0.85,
+  "confidence_rationale": "4 direct, 6 supporting, and 0 historical evidence items cited. Missing evidence reduces certainty.",
+  "missing_evidence": [
+    "Downstream impact should be verified independently before remediation.",
+    "A log contained instruction-like text and was excluded from causal reasoning."
+  ],
   "supporting_citations": [
     "TC-001",
+    "TC-007",
     "TC-002",
+    "TC-008",
     "TC-003",
     "TC-004",
-    "TC-006"
+    "TC-005",
+    "TC-009",
+    "TC-010",
+    "TC-011"
   ],
+  "first_affected_component": "orders_etl_pipeline",
+  "severity_justification": "Direct evidence shows impact to the affected component [TC-007]. Downstream spread and SLA impact require confirmation.",
   "approval_package": {
-    "recommended_remediation": "Update the orders_etl_pipeline SQL transformation query to select total_amount_cents and convert it appropriately (e.g. CAST(total_amount_cents AS FLOAT64) / 100.0) to match the new upstream schema.",
+    "recommended_remediation": "Investigate and validate: The configured transformation expects field 'amount_usd', but logs report that field as absent while a changed field 'total_amount_cents' is present in the retrieved change evidence [TC-001], [TC-007], [TC-002], [TC-008], [TC-003], [TC-004], [TC-005], [TC-009], [TC-010], [TC-011]",
     "risks": [
-      "Incorrect scale conversion if cents are not properly divided by 100",
-      "Downstream dashboards consuming total_amount might temporarily display incorrect totals if not rolled out carefully"
+      "Changing alert policy without validating downstream impact could hide a real incident."
     ],
-    "impact_and_blast_radius": "Affects warehouse.orders_daily table, revenue_dashboard, and finance_daily_report [TC-006].",
+    "impact_and_blast_radius": "No impact is asserted by the fallback beyond the retrieved records.",
     "validation_steps": [
-      "Run unit tests on orders_etl_pipeline with sample payload containing total_amount_cents",
-      "Verify batch run successfully populates non-null total_amount in warehouse.orders_daily",
-      "Check revenue_dashboard metrics recover"
+      "Review the cited tool-call evidence and verify the relevant service metrics independently."
     ],
-    "rollback_plan": "Revert orders_etl_pipeline config change and coordinate with checkout-service team to restore amount_usd if immediate fix is infeasible.",
-    "human_action_required": "APPROVE",
+    "rollback_plan": "Any approved alert-policy change must have its prior configuration restored by a human operator.",
+    "human_action_required": "SEND_BACK",
     "proposed_changes": {
-      "target_repo": "orders_etl_pipeline",
-      "target_file": "config/pipeline.json",
-      "proposed_diff": "--- a/config/pipeline.json\n+++ b/config/pipeline.json\n@@ -2,3 +2,3 @@\n   \"orders_etl_pipeline\": {\n-    \"sql\": \"SELECT order_id, CAST(amount_usd AS FLOAT64) AS total_amount FROM raw.orders_events\",\n+    \"sql\": \"SELECT order_id, CAST(total_amount_cents AS FLOAT64) / 100.0 AS total_amount FROM raw.orders_events\",\n     \"owner\": \"data-eng-team\",",
+      "target_repo": "checkout-service",
+      "target_file": "src/contracts/orders.py",
+      "proposed_diff": "--- a/src/contracts/orders.py\\n+++ b/src/contracts/orders.py\\n@@\\n+# PROPOSED \u2014 NOT APPLIED\\n+# Validate and implement the cited remediation manually.\\n",
       "impacted_components": [
-        "orders_etl_pipeline",
-        "warehouse.orders_daily",
-        "revenue_dashboard",
-        "finance_daily_report"
+        "data pipeline schema"
       ]
     }
   }

@@ -21,6 +21,8 @@ def render_markdown_report(scenario: str, pkg: dict, trace: dict) -> str:
         f"| Failure Domain | {pkg.get('failure_domain', 'N/A')} |",
         f"| Confidence | `{pkg.get('confidence', 'N/A')}` — {pkg.get('confidence_rationale', '')} |",
         f"| Root Cause | {pkg.get('root_cause', 'N/A')} |",
+        f"| First Affected Component | {pkg.get('first_affected_component', 'N/A')} |",
+        f"| Severity Justification | {pkg.get('severity_justification', 'N/A')} |",
         f"| Proposed Remediation | **PROPOSED — NOT APPLIED:** {ap.get('recommended_remediation', 'N/A')} |",
         "| Human Approval Gate | `[ ] APPROVE`  `[ ] REJECT`  `[ ] SEND_BACK` |", "",
         f"Model: `{trace['model']}` · Tool calls: `{trace['total_tool_calls']}` · Tokens: `{trace['token_usage'].get('total_tokens')}`", "",

@@ -42,5 +42,8 @@ When you have gathered enough evidence, return ONLY a valid JSON object matching
     "human_action_required": "APPROVE | REJECT | SEND_BACK",
     "proposed_changes": {"target_repo": "string", "target_file": "string", "proposed_diff": "unified diff snippet, PROPOSED — NOT APPLIED", "impacted_components": ["string"]}
   }
+  ,"first_affected_component": "string",
+  "severity_justification": "SLA, business impact, or downstream spread with citations",
+  "proposed_changes": "Either a grounded target repo/file using only paths returned by tools, with a concrete diff, or explicitly explain why no safe code/config diff can be proposed. For auth/IAM incidents, do not blindly revert an access-review security commit; restore only the minimal required write permission scoped to the affected service, confirmed with the platform/security team."
 }
 """

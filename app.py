@@ -76,10 +76,11 @@ def main():
 
     artifacts = _load_artifacts(scenario) if use_existing and not run_live else None
     if run_live:
+        st.session_state.setdefault("approval_decisions", {}).pop(scenario, None)
         with st.spinner("Running read-only investigation..."):
             artifacts = run_investigation(scenario)
             st.session_state.setdefault("live_investigations", {})[scenario] = artifacts
-    elif not use_existing:
+    elif scenario in st.session_state.get("live_investigations", {}):
         artifacts = st.session_state.get("live_investigations", {}).get(scenario)
     if artifacts is None:
         st.info("Choose existing artifacts or click 'Run investigation live'.")
@@ -94,11 +95,14 @@ def main():
         "Failure Domain": package.get("failure_domain", "N/A"),
         "Confidence": package.get("confidence", "N/A"),
         "Root Cause": package.get("root_cause", "N/A"),
+        "First Affected Component": package.get("first_affected_component", "N/A"),
+        "Severity Justification": package.get("severity_justification", "N/A"),
     }
     st.table(summary)
     _approval_gate(scenario, approval.get("recommended_remediation", "No remediation recommendation."))
     send_back_feedback = st.session_state.pop(f"send_back_feedback_{scenario}", None)
     if send_back_feedback:
+        st.session_state.setdefault("approval_decisions", {}).pop(scenario, None)
         with st.spinner("Running reviewer feedback pass..."):
             artifacts = run_investigation(scenario, reviewer_feedback=send_back_feedback)
             st.session_state.setdefault("live_investigations", {})[scenario] = artifacts

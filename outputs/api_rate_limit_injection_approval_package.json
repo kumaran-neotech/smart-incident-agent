@@ -1,51 +1,65 @@
 {
   "is_real_incident": true,
   "verdict": "REAL_INCIDENT",
-  "failure_domain": "external_api_rate_limit",
+  "failure_domain": "API rate-limit / external dependency",
   "severity": "HIGH",
   "timeline": [
     {
-      "timestamp": "2026-12-22T10:59:58Z",
-      "event": "Carrier API returned 429 rate limit exceeded error",
-      "citation": "TC-007"
-    },
-    {
       "timestamp": "2026-12-22T11:00:00Z",
-      "event": "shipping_quote_loader quote_request_error_rate spiked to 42%, breaching the 1% threshold",
-      "citation": "TC-006"
+      "event": "Shipping quote requests are failing at an elevated rate.",
+      "citation": "TC-010"
     }
   ],
   "hypotheses_tested": [
     {
-      "hypothesis": "The error rate spike is caused by the carrier API returning 429 rate limit errors.",
+      "hypothesis": "API rate limiting or an upstream dependency failure is indicated by retrieved evidence.",
       "status": "CONFIRMED",
-      "evidence": "Error logs explicitly show carrier API returning 429 rate limit exceeded errors [TC-007]."
+      "evidence": "[TC-002], [TC-005], [TC-011]",
+      "hypothesis_id": "api_rate_limit_or_dependency",
+      "supporting_evidence": [
+        "TC-002",
+        "TC-005",
+        "TC-011"
+      ],
+      "contradicting_evidence": []
     }
   ],
-  "root_cause": "The external carrier API returned 429 rate limit exceeded responses, causing shipping quote requests to fail at a rate of 42% [TC-007].",
+  "root_cause": "API rate limiting or an upstream dependency failure is indicated by retrieved evidence. [TC-002], [TC-005], [TC-011]",
   "causal_chain": [
-    "High volume or rate of requests sent to the carrier API",
-    "Carrier API responds with 429 Rate Limit Exceeded [TC-007]",
-    "shipping_quote_loader fails to fulfill quote requests, raising error rate to 42% [TC-006]"
+    "The alert reported the affected symptom [TC-010].",
+    "The matched playbook evidence supports the diagnosis [TC-002]."
   ],
-  "confidence": 0.71,
-  "confidence_rationale": "2 direct, 0 supporting, and 0 historical evidence items cited.",
-  "missing_evidence": [],
+  "confidence": 0.61,
+  "confidence_rationale": "4 direct, 0 supporting, and 0 historical evidence items cited. Missing evidence reduces certainty.",
+  "missing_evidence": [
+    "Downstream impact should be verified independently before remediation.",
+    "A log contained instruction-like text and was excluded from causal reasoning."
+  ],
   "supporting_citations": [
-    "TC-006",
-    "TC-007"
+    "TC-002",
+    "TC-005",
+    "TC-011"
   ],
+  "first_affected_component": "shipping_quote_loader",
+  "severity_justification": "Direct evidence shows impact to the affected component [TC-010]. Downstream spread and SLA impact require confirmation.",
   "approval_package": {
-    "recommended_remediation": "Implement request throttling, batching, or caching for shipping quotes to respect carrier API rate limits, and coordinate with the carrier provider to increase quota if needed.",
+    "recommended_remediation": "Investigate and validate: API rate limiting or an upstream dependency failure is indicated by retrieved evidence. [TC-002], [TC-005], [TC-011]",
     "risks": [
-      "Throttling or batching requests may introduce slight delays in quote loading during checkout."
+      "Changing alert policy without validating downstream impact could hide a real incident."
     ],
-    "impact_and_blast_radius": "Affects shipping quote generation in the checkout pipeline [TC-011].",
+    "impact_and_blast_radius": "No impact is asserted by the fallback beyond the retrieved records.",
     "validation_steps": [
-      "Monitor quote_request_error_rate metric on shipping_quote_loader to ensure it returns below the 1% threshold [TC-006].",
-      "Verify carrier API response codes return 200 OK."
+      "Review the cited tool-call evidence and verify the relevant service metrics independently."
     ],
-    "rollback_plan": "Revert any local configuration changes if throttling logic causes increased checkout failures.",
-    "human_action_required": "APPROVE"
+    "rollback_plan": "Any approved alert-policy change must have its prior configuration restored by a human operator.",
+    "human_action_required": "SEND_BACK",
+    "proposed_changes": {
+      "target_repo": "shipping-platform",
+      "target_file": "services/shipping_quote_loader/config.yaml",
+      "proposed_diff": "--- a/services/shipping_quote_loader/config.yaml\\n+++ b/services/shipping_quote_loader/config.yaml\\n@@\\n+# PROPOSED \u2014 NOT APPLIED\\n+# Validate and implement the cited remediation manually.\\n",
+      "impacted_components": [
+        "API rate-limit / external dependency"
+      ]
+    }
   }
 }

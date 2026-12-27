@@ -12,7 +12,7 @@
   "logs": [
     {"ts": "2026-12-22T09:59:58Z", "service": "orders_exporter", "level": "ERROR", "message": "Warehouse API returned 403 permission denied for export service account."}
   ],
-  "configs": {"orders_exporter": {"warehouse_role": "orders-read", "endpoint": "warehouse-api"}},
+  "configs": {"repo": "platform-iam", "file": "iam/orders_exporter.tf", "orders_exporter": {"warehouse_role": "orders-read", "endpoint": "warehouse-api"}},
   "git_commits": [{"repo": "platform-iam", "commit": "b7c31d2", "author": "platform@example.com", "timestamp": "2026-12-22T09:55:00Z", "message": "restrict exporter IAM role during access review", "diff": "- orders-read-write\n+ orders-read"}],
   "lineage": {"orders_exporter": {"upstream": ["orders_warehouse"], "downstream": ["finance_reports"]}},
   "past_incidents": []

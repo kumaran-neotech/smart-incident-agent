@@ -6,59 +6,59 @@
 |---|---|
 | Verdict | `FALSE_ALARM` |
 | Severity | `LOW` |
-| Failure Domain | batch_processing |
-| Confidence | `0.73` — 3 direct, 0 supporting, and 1 historical evidence items cited. |
-| Root Cause | The high CPU utilization alert on analytics_warehouse_loader was triggered by an expected, heavy batch computing load during a scheduled weekly historical partition backfill job (backfill_w51) [TC-003], which completed successfully without errors [TC-003]. |
-| Proposed Remediation | **PROPOSED — NOT APPLIED:** No remediation required. Acknowledge and dismiss the false alarm alert. |
+| Failure Domain | scheduled workload |
+| Confidence | `0.78` — 4 direct, 1 supporting, and 2 historical evidence items cited. Missing evidence reduces certainty. |
+| Root Cause | The alert coincided with expected scheduled work that completed cleanly and returned the measured signal toward baseline [TC-001], [TC-005], [TC-002], [TC-006], [TC-007], [TC-004], [TC-010] |
+| First Affected Component | analytics_warehouse_loader |
+| Severity Justification | Direct evidence shows impact to the affected component [TC-005]. Downstream spread and SLA impact require confirmation. |
+| Proposed Remediation | **PROPOSED — NOT APPLIED:** Investigate and validate: The alert coincided with expected scheduled work that completed cleanly and returned the measured signal toward baseline [TC-001], [TC-005], [TC-002], [TC-006], [TC-007], [TC-004], [TC-010] |
 | Human Approval Gate | `[ ] APPROVE`  `[ ] REJECT`  `[ ] SEND_BACK` |
 
-Model: `gemini-2.5-flash` · Tool calls: `4` · Tokens: `2520`
+Model: `python-evidence-fallback` · Tool calls: `10` · Tokens: `None`
 
 <details><summary>Causal Chain</summary>
 
-1. Scheduled weekly historical partition backfill job started [TC-003]
-2. Heavy compute workload temporarily raised CPU utilization above the 85% threshold [TC-001, TC-003]
-3. Backfill completed successfully and CPU utilization returned to normal baseline levels [TC-003]
+1. The abnormal signal was retrieved [TC-005].
+2. Logs show work starting and completing without the reported failure condition [TC-006].
+3. Configuration contains scheduling or maintenance evidence [TC-007].
 
 </details>
 
 <details><summary>Hypotheses Evaluated</summary>
 
-- `None` **REFUTED** — High CPU utilization is caused by an unhandled exception or stuck infinite loop. (supporting: None; contradicting: None; 0 supporting; 0 contradicting)
-- `None` **CONFIRMED** — High CPU utilization is due to expected heavy computing load from scheduled routine maintenance/backfill. (supporting: None; contradicting: None; 0 supporting; 0 contradicting)
+- `scheduled_or_false_alarm` **CONFIRMED** — The alert coincided with expected scheduled work that completed cleanly and returned the measured signal toward baseline (supporting: TC-001, TC-005, TC-002, TC-006, TC-007, TC-004, TC-010; contradicting: None; 7 supporting; 0 contradicting)
 
 </details>
 
 <details><summary>Timeline</summary>
 
-- **2026-12-21T02:00:01Z** [TC-003]: Scheduled weekly historical partition backfill started on analytics_warehouse_loader [TC-003].
-- **2026-12-21T02:05:00Z** [TC-001]: CPU utilization reached 94.5%, triggering alert SIG-2026-0199 [TC-001].
-- **2026-12-21T02:07:45Z** [TC-003]: Backfill completed successfully with zero errors and CPU returned to baseline of 22% [TC-003].
+- **2026-12-21T02:05:00Z** [TC-005]: CPU utilization exceeded 85% for 6 minutes on analytics_warehouse_loader.
 
 </details>
 
 <details><summary>Risks, Validation, and Rollback</summary>
 
-**Impact & Blast Radius:** None
+**Impact & Blast Radius:** No impact is asserted by the fallback beyond the retrieved records.
 
 **Risks**
-- None
+- Changing alert policy without validating downstream impact could hide a real incident.
 
 **Validation**
-- Verify CPU metrics have returned to baseline (which logs confirm occurred at 02:07:45Z) [TC-003].
+- Review the cited tool-call evidence and verify the relevant service metrics independently.
 
-**Rollback:** Not applicable
+**Rollback:** Any approved alert-policy change must have its prior configuration restored by a human operator.
 
 </details>
 
 <details><summary>Missing Evidence</summary>
 
-- None
+- No independent downstream SLA metric was retrieved.
 
 </details>
 
 <details><summary>Investigation Loop Trace</summary>
 
 - initial investigation pass: FALSE_ALARM
+- loop-back: deterministic evidence re-evaluation: FALSE_ALARM
 
 </details>

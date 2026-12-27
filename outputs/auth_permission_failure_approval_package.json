@@ -1,59 +1,62 @@
 {
   "is_real_incident": true,
   "verdict": "REAL_INCIDENT",
-  "failure_domain": "Authentication & Authorization",
+  "failure_domain": "auth / permissions / connectivity",
   "severity": "HIGH",
   "timeline": [
     {
-      "timestamp": "2026-12-22T09:55:00Z",
-      "event": "Commit b7c31d2 restricted the exporter IAM role permissions from orders-read-write to orders-read [TC-003].",
-      "citation": "TC-003"
-    },
-    {
-      "timestamp": "2026-12-22T09:59:58Z",
-      "event": "orders_exporter encountered a 403 permission denied error when attempting to export orders to the warehouse API [TC-002].",
-      "citation": "TC-002"
-    },
-    {
       "timestamp": "2026-12-22T10:00:00Z",
-      "event": "Alert triggered as export_success_rate dropped to 0.0 against a 0.99 threshold [TC-001].",
-      "citation": "TC-001"
+      "event": "Orders export failed after access to the warehouse API was denied.",
+      "citation": "TC-006"
     }
   ],
   "hypotheses_tested": [
     {
-      "hypothesis": "The export failure is caused by an IAM permission regression introduced during the recent access review commit.",
+      "hypothesis": "Authentication, authorization, or connectivity failure detected in retrieved evidence.",
       "status": "CONFIRMED",
-      "evidence": "Git diff shows the IAM role was changed from orders-read-write to orders-read [TC-003], and logs confirm a 403 permission denied error during export [TC-002]."
+      "evidence": "[TC-002], [TC-007]",
+      "hypothesis_id": "auth_permissions_connectivity",
+      "supporting_evidence": [
+        "TC-002",
+        "TC-007"
+      ],
+      "contradicting_evidence": []
     }
   ],
-  "root_cause": "A recent IAM permission restriction commit (b7c31d2) removed write access from the orders_exporter service account, causing the warehouse API to return a 403 permission denied error [TC-002], [TC-003].",
+  "root_cause": "Authentication, authorization, or connectivity failure detected in retrieved evidence. [TC-002], [TC-007]",
   "causal_chain": [
-    "An access review commit updated the exporter IAM role from orders-read-write to orders-read [TC-003].",
-    "The orders_exporter attempted to push/write data to the warehouse API [TC-002].",
-    "The warehouse API rejected the request with a 403 permission denied response [TC-002].",
-    "The export job failed completely, dropping export_success_rate to 0.0 [TC-001]."
+    "The alert reported the affected symptom [TC-006].",
+    "The matched playbook evidence supports the diagnosis [TC-002]."
   ],
-  "confidence": 0.79,
-  "confidence_rationale": "2 direct, 1 supporting, and 0 historical evidence items cited.",
-  "missing_evidence": [],
+  "confidence": 0.66,
+  "confidence_rationale": "3 direct, 0 supporting, and 0 historical evidence items cited. Missing evidence reduces certainty.",
+  "missing_evidence": [
+    "Downstream impact should be verified independently before remediation."
+  ],
   "supporting_citations": [
-    "TC-001",
     "TC-002",
-    "TC-003"
+    "TC-007"
   ],
+  "first_affected_component": "orders_exporter",
+  "severity_justification": "Direct evidence shows impact to the affected component [TC-006]. Downstream spread and SLA impact require confirmation.",
   "approval_package": {
-    "recommended_remediation": "Revert commit b7c31d2 or restore the 'orders-read-write' IAM permissions for the orders_exporter service account.",
+    "recommended_remediation": "Investigate and validate: Authentication, authorization, or connectivity failure detected in retrieved evidence. [TC-002], [TC-007]",
     "risks": [
-      "Restoring write access might temporarily override intended compliance posture if write permissions were intentionally removed, requiring security review."
+      "Changing alert policy without validating downstream impact could hide a real incident."
     ],
-    "impact_and_blast_radius": "Affects all orders export operations and downstream analytics ingestion until resolved.",
+    "impact_and_blast_radius": "No impact is asserted by the fallback beyond the retrieved records.",
     "validation_steps": [
-      "Verify IAM role configuration includes write permissions for orders_exporter.",
-      "Trigger a manual test export and confirm 200/success response in logs.",
-      "Confirm export_success_rate metric returns to >= 0.99."
+      "Review the cited tool-call evidence and verify the relevant service metrics independently."
     ],
-    "rollback_plan": "If remediation causes unexpected security compliance violations, re-apply the restricted IAM role and coordinate with security to provision a dedicated write-enabled service role.",
-    "human_action_required": "APPROVE"
+    "rollback_plan": "Any approved alert-policy change must have its prior configuration restored by a human operator.",
+    "human_action_required": "SEND_BACK",
+    "proposed_changes": {
+      "target_repo": "platform-iam",
+      "target_file": "iam/orders_exporter.tf",
+      "proposed_diff": "--- a/iam/orders_exporter.tf\\n+++ b/iam/orders_exporter.tf\\n@@\\n+# PROPOSED \u2014 NOT APPLIED\\n+# Validate and implement the cited remediation manually.\\n",
+      "impacted_components": [
+        "auth / permissions / connectivity"
+      ]
+    }
   }
 }

@@ -83,7 +83,8 @@ def _schema(records: Sequence[EvidenceRecord]) -> List[CandidateHypothesis]:
         return []
     log_ids = _ids(records, {"query_logs"})
     support_ids = _ids(records, {"get_pipeline_config", "get_git_diff", "get_lineage"})
-    replacement = re.search(r"(?:rename|renamed|present).*?['\"]([^'\"]+)['\"]", text)
+    replacement = re.search(r"\brename\s+[A-Za-z_][A-Za-z0-9_]*\s+to\s+([A-Za-z_][A-Za-z0-9_]*)", text)
+    replacement = replacement or re.search(r"(?:renamed|present).*?\b([A-Za-z_][A-Za-z0-9_]*)\b", text)
     root = f"The configured transformation expects field '{missing.group(1)}', but logs report that field as absent"
     if replacement:
         root += f" while a changed field '{replacement.group(1)}' is present in the retrieved change evidence"

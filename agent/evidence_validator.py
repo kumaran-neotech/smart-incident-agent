@@ -1,5 +1,6 @@
 """Deterministic evidence, citation, contradiction, and confidence checks."""
 import re
+import json
 from datetime import datetime
 from typing import Any, Dict, Iterable, List
 
@@ -17,6 +18,7 @@ def citation_ids(text: Any) -> List[str]:
     return re.findall(r"\bTC-\d{3}\b", str(text or ""))
 
 def validate_citations(report: Dict[str, Any], evidence: Iterable[Dict[str, Any]]) -> Dict[str, Any]:
+    evidence = list(evidence)
     valid = evidence_index(evidence)
     cited = []
     fields = [report.get("root_cause"), *report.get("causal_chain", []),
@@ -28,9 +30,24 @@ def validate_citations(report: Dict[str, Any], evidence: Iterable[Dict[str, Any]
     invalid = sorted(set(cited) - set(valid))
     missing_root = not citation_ids(report.get("root_cause"))
     historical_only = bool(cited) and all(classify_evidence(valid[x]["tool"]) == "HISTORICAL" for x in set(cited) if x in valid)
-    return {"valid": not invalid and not missing_root and not historical_only,
+    proposed = report.get("approval_package", {}).get("proposed_changes") or {}
+    proposed_file = proposed.get("target_file") if isinstance(proposed, dict) else None
+    evidence_paths = " ".join(json.dumps(item.get("data", "")) for item in evidence if item.get("tool") in {"get_pipeline_config", "get_git_diff"})
+    def path_variants(path: str) -> set[str]:
+        normalized = str(path).replace("\\", "/").lstrip("./")
+        variants = {normalized}
+        if "/" in normalized:
+            variants.add(normalized.split("/", 1)[1])
+        return variants
+    normalized_file = path_variants(proposed_file) if proposed_file else set()
+    candidate_paths = re.findall(r'"(?:file|target_file)"\s*:\s*"([^"]+)"', evidence_paths)
+    candidate_paths += re.findall(r"(?:^|[+\-]{3})\s*(?:a/|b/)?([^\s]+)", evidence_paths)
+    evidence_variants = set().union(*(path_variants(path) for path in candidate_paths)) if candidate_paths else set()
+    proposed_path_invalid = bool(normalized_file and not normalized_file.intersection(evidence_variants))
+    return {"valid": not invalid and not missing_root and not historical_only and not proposed_path_invalid,
             "invalid_citations": invalid, "missing_root_citation": missing_root,
-            "historical_only": historical_only, "evidence_classes": {k: classify_evidence(v["tool"]) for k, v in valid.items()}}
+            "historical_only": historical_only, "proposed_path_invalid": proposed_path_invalid,
+            "evidence_classes": {k: classify_evidence(v["tool"]) for k, v in valid.items()}}
 
 def detect_contradictions(evidence: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:
     current = [x for x in evidence if x.get("tool") != "search_past_incidents"]

@@ -2,6 +2,7 @@ from agent.graph import _fallback_package
 from tools.guardrails import mask_secrets
 from tools.readonly_tools import ReadOnlyPlatformTools
 from agent.evidence_validator import detect_contradictions
+from agent.evidence_validator import validate_citations
 
 
 def test_auth_fallback_uses_auth_domain_and_chain():
@@ -84,4 +85,14 @@ def test_info_row_count_is_not_api_incident():
     platform = ReadOnlyPlatformTools("api_rate_limit_injection")
     platform.data["logs"] = [{"level": "INFO", "message": "Loaded 500 rows successfully"}]
     assert _fallback_package(platform)["verdict"] != "REAL_INCIDENT"
+
+
+def test_proposed_path_validation_allows_empty_and_grounded_paths():
+    evidence = [{"tool_call_id": "TC-001", "tool": "get_pipeline_config", "data": {"repo": "repo-a", "file": "src/app.yaml"}}]
+    base = {"root_cause": "cause [TC-001]", "causal_chain": [], "supporting_citations": ["TC-001"], "approval_package": {}}
+    assert validate_citations(base, evidence)["proposed_path_invalid"] is False
+    base["approval_package"] = {"proposed_changes": None}
+    assert validate_citations(base, evidence)["proposed_path_invalid"] is False
+    base["approval_package"] = {"proposed_changes": {"target_file": "./repo-a/src/app.yaml"}}
+    assert validate_citations(base, evidence)["proposed_path_invalid"] is False
 

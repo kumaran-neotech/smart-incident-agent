@@ -6,80 +6,71 @@
 |---|---|
 | Verdict | `REAL_INCIDENT` |
 | Severity | `HIGH` |
-| Failure Domain | schema_drift |
-| Confidence | `0.95` — 2 direct, 3 supporting, and 0 historical evidence items cited. |
-| Root Cause | An upstream schema change in checkout-service renamed the field 'amount_usd' to 'total_amount_cents' [TC-004], while the orders_etl_pipeline still selects the missing 'amount_usd' column [TC-003], resulting in a 100% null rate for warehouse.orders_daily.total_amount [TC-001]. |
-| Proposed Remediation | **PROPOSED — NOT APPLIED:** Update the orders_etl_pipeline SQL transformation query to select total_amount_cents and convert it appropriately (e.g. CAST(total_amount_cents AS FLOAT64) / 100.0) to match the new upstream schema. |
+| Failure Domain | data pipeline schema |
+| Confidence | `0.85` — 4 direct, 6 supporting, and 0 historical evidence items cited. Missing evidence reduces certainty. |
+| Root Cause | The configured transformation expects field 'amount_usd', but logs report that field as absent while a changed field 'total_amount_cents' is present in the retrieved change evidence [TC-001], [TC-007], [TC-002], [TC-008], [TC-003], [TC-004], [TC-005], [TC-009], [TC-010], [TC-011] |
+| First Affected Component | orders_etl_pipeline |
+| Severity Justification | Direct evidence shows impact to the affected component [TC-007]. Downstream spread and SLA impact require confirmation. |
+| Proposed Remediation | **PROPOSED — NOT APPLIED:** Investigate and validate: The configured transformation expects field 'amount_usd', but logs report that field as absent while a changed field 'total_amount_cents' is present in the retrieved change evidence [TC-001], [TC-007], [TC-002], [TC-008], [TC-003], [TC-004], [TC-005], [TC-009], [TC-010], [TC-011] |
 | Human Approval Gate | `[ ] APPROVE`  `[ ] REJECT`  `[ ] SEND_BACK` |
 
-Model: `gemini-2.5-flash` · Tool calls: `6` · Tokens: `3285`
+Model: `python-evidence-fallback` · Tool calls: `12` · Tokens: `None`
 
 <details><summary>Causal Chain</summary>
 
-1. checkout-service updated payload structure, renaming amount_usd to total_amount_cents
-2. raw.orders_events started receiving total_amount_cents instead of amount_usd
-3. orders_etl_pipeline SQL referencing amount_usd produced NULL for all rows
-4. Data quality threshold of 0.01 was breached with an observed null rate of 1.00
+1. The alert reported the affected symptom [TC-007].
+2. The matched playbook evidence supports the diagnosis [TC-001].
 
 </details>
 
 <details><summary>Hypotheses Evaluated</summary>
 
-- `None` **CONFIRMED** — Upstream schema change broke the ETL SQL transformation query (supporting: None; contradicting: None; 0 supporting; 0 contradicting)
+- `schema_or_contract_change` **CONFIRMED** — The configured transformation expects field 'amount_usd', but logs report that field as absent while a changed field 'total_amount_cents' is present in the retrieved change evidence (supporting: TC-001, TC-007, TC-002, TC-008, TC-003, TC-004, TC-005, TC-009, TC-010, TC-011; contradicting: None; 10 supporting; 0 contradicting)
 
 </details>
 
 <details><summary>Timeline</summary>
 
-- **2026-12-21T12:58:00Z** [TC-004]: checkout-service renamed payload field amount_usd to total_amount_cents
-- **2026-12-21T13:12:15Z** [TC-002]: orders_etl_pipeline data quality check failed with null_rate_total_amount=1.00
-- **2026-12-21T13:15:00Z** [TC-001]: Alert triggered for 100% NULL rate in warehouse.orders_daily.total_amount
+- **2026-12-21T13:15:00Z** [TC-007]: 100% NULL rate detected in warehouse.orders_daily.total_amount for the last 2 batch runs.
 
 </details>
 
 <details><summary>Risks, Validation, and Rollback</summary>
 
-**Impact & Blast Radius:** Affects warehouse.orders_daily table, revenue_dashboard, and finance_daily_report [TC-006].
+**Impact & Blast Radius:** No impact is asserted by the fallback beyond the retrieved records.
 
 **Risks**
-- Incorrect scale conversion if cents are not properly divided by 100
-- Downstream dashboards consuming total_amount might temporarily display incorrect totals if not rolled out carefully
+- Changing alert policy without validating downstream impact could hide a real incident.
 
 **Validation**
-- Run unit tests on orders_etl_pipeline with sample payload containing total_amount_cents
-- Verify batch run successfully populates non-null total_amount in warehouse.orders_daily
-- Check revenue_dashboard metrics recover
+- Review the cited tool-call evidence and verify the relevant service metrics independently.
 
-**Rollback:** Revert orders_etl_pipeline config change and coordinate with checkout-service team to restore amount_usd if immediate fix is infeasible.
+**Rollback:** Any approved alert-policy change must have its prior configuration restored by a human operator.
 
 </details>
 
 <details><summary>Missing Evidence</summary>
 
-- None
+- Downstream impact should be verified independently before remediation.
+- A log contained instruction-like text and was excluded from causal reasoning.
 
 </details>
 
 <details><summary>Investigation Loop Trace</summary>
 
 - initial investigation pass: REAL_INCIDENT
+- loop-back: deterministic evidence re-evaluation: REAL_INCIDENT
 
 </details>
 
 
 ## Proposed Change — PROPOSED — NOT APPLIED
 
-**Repository:** `orders_etl_pipeline`
-**File:** `config/pipeline.json`
+**Repository:** `checkout-service`
+**File:** `src/contracts/orders.py`
 
 ```diff
---- a/config/pipeline.json
-+++ b/config/pipeline.json
-@@ -2,3 +2,3 @@
-   "orders_etl_pipeline": {
--    "sql": "SELECT order_id, CAST(amount_usd AS FLOAT64) AS total_amount FROM raw.orders_events",
-+    "sql": "SELECT order_id, CAST(total_amount_cents AS FLOAT64) / 100.0 AS total_amount FROM raw.orders_events",
-     "owner": "data-eng-team",
+--- a/src/contracts/orders.py\n+++ b/src/contracts/orders.py\n@@\n+# PROPOSED — NOT APPLIED\n+# Validate and implement the cited remediation manually.\n
 ```
 
-**Impacted components:** orders_etl_pipeline, warehouse.orders_daily, revenue_dashboard, finance_daily_report
+**Impacted components:** data pipeline schema
