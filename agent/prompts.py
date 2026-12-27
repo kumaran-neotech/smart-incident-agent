@@ -39,7 +39,8 @@ When you have gathered enough evidence, return ONLY a valid JSON object matching
     "impact_and_blast_radius": "string",
     "validation_steps": ["string"],
     "rollback_plan": "string",
-    "human_action_required": "APPROVE | REJECT | SEND_BACK"
+    "human_action_required": "APPROVE | REJECT | SEND_BACK",
+    "proposed_changes": {"target_repo": "string", "target_file": "string", "proposed_diff": "unified diff snippet, PROPOSED — NOT APPLIED", "impacted_components": ["string"]}
   }
 }
 """

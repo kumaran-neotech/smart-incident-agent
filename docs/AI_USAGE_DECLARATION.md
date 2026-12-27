@@ -12,6 +12,10 @@ Without credentials, after client initialization failure, or after exhausted mod
 
 `ReadOnlyPlatformTools` assigns each result a `TC-xxx` ID, records a trace, and stores recursively masked evidence. `tools.guardrails` masks common secrets, bearer tokens, and email addresses and wraps telemetry in `<untrusted_data>` tags.
 
+## Recorded run totals
+
+The committed traces record `temperature=0.0` and the following totals: `schema_drift` — 5 tool calls / 2,764 tokens; `false_alarm` — 4 tool calls / 2,520 tokens; `auth_permission_failure` — 4 tool calls / 2,596 tokens; `api_rate_limit_injection` — 11 tool calls / 2,519 tokens. Tools used were Gemini, the Codex CLI, and AI code review.
+
 ## AI-output validation
 
 The prompt requires JSON, read-only behavior, untrusted-data treatment, and citations. The fallback derives citations from actual recorded calls. Schema, citation, contradiction, historical-only, and hypothesis evidence checks are deterministic and preserve a human approval boundary.

@@ -39,6 +39,9 @@ def render_markdown_report(scenario: str, pkg: dict, trace: dict) -> str:
         "<details><summary>Investigation Loop Trace</summary>", "",
         *[f"- {loop.get('step', 'loop')}: {loop.get('outcome', '')}" for loop in loops], "", "</details>", "",
     ]
+    changes = ap.get("proposed_changes")
+    if changes:
+        lines += ["", "## Proposed Change — PROPOSED — NOT APPLIED", "", f"**Repository:** `{changes.get('target_repo', 'N/A')}`", f"**File:** `{changes.get('target_file', 'N/A')}`", "", "```diff", changes.get("proposed_diff", ""), "```", "", f"**Impacted components:** {', '.join(changes.get('impacted_components', []))}"]
     return "\n".join(lines)
 
 
@@ -46,15 +49,18 @@ def main():
     load_dotenv()
     parser = argparse.ArgumentParser(description="Run the read-only Incident Intelligence Agent.")
     parser.add_argument("--scenario", default="schema_drift", help="Scenario filename without .json")
+    parser.add_argument("--bundle", help="Path to an external incident JSON bundle")
     args = parser.parse_args()
     OUTPUTS_DIR.mkdir(exist_ok=True)
-    print(f"[*] Starting read-only investigation for scenario: {args.scenario}")
-    package, trace = run_investigation(args.scenario)
-    pkg_json_path = OUTPUTS_DIR / f"{args.scenario}_approval_package.json"
-    pkg_md_path = OUTPUTS_DIR / f"{args.scenario}_approval_package.md"
-    trace_path = OUTPUTS_DIR / f"{args.scenario}_trace.json"
+    investigation_target = args.bundle or args.scenario
+    output_name = Path(args.bundle).stem if args.bundle else args.scenario
+    print(f"[*] Starting read-only investigation for scenario: {investigation_target}")
+    package, trace = run_investigation(investigation_target)
+    pkg_json_path = OUTPUTS_DIR / f"{output_name}_approval_package.json"
+    pkg_md_path = OUTPUTS_DIR / f"{output_name}_approval_package.md"
+    trace_path = OUTPUTS_DIR / f"{output_name}_trace.json"
     pkg_json_path.write_text(json.dumps(package, indent=2), encoding="utf-8")
-    pkg_md_path.write_text(render_markdown_report(args.scenario, package, trace), encoding="utf-8")
+    pkg_md_path.write_text(render_markdown_report(output_name, package, trace), encoding="utf-8")
     trace_path.write_text(json.dumps(trace, indent=2), encoding="utf-8")
     print(f"[+] Verdict: {package.get('verdict')} | Severity: {package.get('severity')} | Confidence: {package.get('confidence')}")
     print(f"[+] Tool calls: {trace['total_tool_calls']} | Total tokens: {trace['token_usage'].get('total_tokens')}")

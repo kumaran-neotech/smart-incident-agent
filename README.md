@@ -267,6 +267,7 @@ python run.py --scenario schema_drift
 python run.py --scenario false_alarm
 python run.py --scenario auth_permission_failure
 python run.py --scenario api_rate_limit_injection
+python run.py --bundle path/to/incident_bundle.json
 ```
 
 Gemini uses `gemini-2.5-flash` first, `gemini-3.5-flash-lite` as fallback, and `temperature=0.0`. Without a usable API key, the deterministic Python playbook fallback runs automatically.

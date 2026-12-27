@@ -48,6 +48,7 @@ def _trace_payload(scenario: str, model: str, platform: ReadOnlyPlatformTools,
         "total_tool_calls": platform.call_count,
         "token_usage": token_usage or {"prompt_tokens": None, "candidates_tokens": None, "total_tokens": None},
         "tool_trace": platform.trace,
+        "evidence": platform.evidence,
         "investigation_loops": loops or [{"step": "initial investigation pass", "outcome": package.get("verdict")}],
         "hypotheses_trace": _hypotheses_trace(package),
     }
@@ -134,6 +135,13 @@ def _fallback_package(platform: ReadOnlyPlatformTools) -> Dict[str, Any]:
             "human_action_required": "SEND_BACK" if verdict != "FALSE_ALARM" else "APPROVE",
         },
     }
+    if verdict == "REAL_INCIDENT":
+        result["approval_package"]["proposed_changes"] = {
+            "target_repo": "incident-review",
+            "target_file": "PROPOSED_CHANGE.md",
+            "proposed_diff": "--- /dev/null\n+++ b/PROPOSED_CHANGE.md\n@@\n+# PROPOSED — NOT APPLIED\n+# Validate and implement the cited remediation manually.\n",
+            "impacted_components": [domain],
+        }
     contradictions = detect_contradictions(platform.evidence)
     confidence = calculate_confidence(result, platform.evidence, contradictions)
     result["confidence"] = confidence["confidence"]
@@ -148,7 +156,7 @@ def _fallback_package(platform: ReadOnlyPlatformTools) -> Dict[str, Any]:
     return result
 
 
-def run_investigation(scenario_name: str) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+def run_investigation(scenario_name: str, reviewer_feedback: str | None = None) -> Tuple[Dict[str, Any], Dict[str, Any]]:
     """Runs the read-only agentic investigation and returns (approval_package, trace_and_usage)."""
     platform = ReadOnlyPlatformTools(scenario_name)
 
@@ -156,14 +164,20 @@ def run_investigation(scenario_name: str) -> Tuple[Dict[str, Any], Dict[str, Any
     if not api_key:
         print("[!] GEMINI_API_KEY is not configured; using evidence-based local fallback.")
         package = _fallback_package(platform)
-        return package, _trace_payload(scenario_name, "python-evidence-fallback", platform, package)
+        trace = _trace_payload(scenario_name, "python-evidence-fallback", platform, package)
+        if reviewer_feedback:
+            trace["investigation_loops"].append({"step": "send_back", "outcome": reviewer_feedback})
+        return package, trace
 
     try:
         client = genai.Client(api_key=api_key)
     except Exception as exc:
         print(f"[!] Gemini client initialization failed ({type(exc).__name__}); using local fallback.")
         package = _fallback_package(platform)
-        return package, _trace_payload(scenario_name, "python-evidence-fallback", platform, package)
+        trace = _trace_payload(scenario_name, "python-evidence-fallback", platform, package)
+        if reviewer_feedback:
+            trace["investigation_loops"].append({"step": "send_back", "outcome": reviewer_feedback})
+        return package, trace
 
     # Strictly read-only tool allowlist exposed to the model
     readonly_functions = [
@@ -181,6 +195,8 @@ def run_investigation(scenario_name: str) -> Tuple[Dict[str, Any], Dict[str, Any
         "to verify whether it is a real incident or false alarm, build the causal chain, "
         "and return the final JSON approval package."
     )
+    if reviewer_feedback:
+        user_prompt += f" Reviewer SEND_BACK feedback to address in this pass: {reviewer_feedback}"
 
     config = types.GenerateContentConfig(
         system_instruction=SYSTEM_PROMPT,
@@ -277,8 +293,10 @@ def run_investigation(scenario_name: str) -> Tuple[Dict[str, Any], Dict[str, Any
             "total_tokens": getattr(usage, "total_token_count", None),
         },
         "tool_trace": platform.trace,
+        "evidence": platform.evidence,
         "validation": validation,
         "investigation_loops": ([{"step": "initial investigation pass", "outcome": package.get("verdict")}]
+                                + ([{"step": "send_back", "outcome": reviewer_feedback}] if reviewer_feedback else [])
                                 + ([{"step": "loop-back: deterministic evidence re-evaluation", "outcome": package.get("verdict")}]
                                    if not validation["citation_valid"] or validation["contradictions"] else [])),
         "hypotheses_trace": _hypotheses_trace(package),

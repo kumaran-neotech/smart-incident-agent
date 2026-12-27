@@ -11,7 +11,8 @@ class ReadOnlyPlatformTools:
     """Strictly read-only tool interface over a simulated live data platform."""
 
     def __init__(self, scenario_name: str):
-        self.scenario_path = SCENARIOS_DIR / f"{scenario_name}.json"
+        candidate = Path(scenario_name)
+        self.scenario_path = candidate if candidate.suffix == ".json" and candidate.exists() else SCENARIOS_DIR / f"{scenario_name}.json"
         if not self.scenario_path.exists():
             raise FileNotFoundError(f"Scenario not found: {self.scenario_path}")
         self.data: Dict[str, Any] = json.loads(self.scenario_path.read_text(encoding="utf-8"))

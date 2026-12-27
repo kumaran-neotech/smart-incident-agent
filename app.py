@@ -34,14 +34,27 @@ def _show_hypotheses(trace: dict, package: dict):
             if hypothesis.get("evidence_summary"):
                 st.caption(hypothesis["evidence_summary"])
 
+def _show_evidence(trace: dict, package: dict):
+    import re
+    cited = set()
+    for value in [package.get("root_cause", ""), *package.get("causal_chain", []), *package.get("supporting_citations", [])]:
+        cited.update(re.findall(r"TC-\d{3}", str(value)))
+    for record in trace.get("evidence", trace.get("tool_trace", [])):
+        if record.get("tool_call_id") in cited:
+            with st.expander(record["tool_call_id"]):
+                st.json(record)
+
 
 def _approval_gate(scenario: str, remediation: str):
     st.subheader("Human Approval Gate")
     st.warning(f"PROPOSED — NOT APPLIED\n\n{remediation}")
     decision = st.radio("Record a human decision", ["APPROVE", "REJECT", "SEND_BACK"],
                         key=f"decision_choice_{scenario}", horizontal=True)
+    feedback = st.text_input("Reviewer feedback", key=f"reviewer_feedback_{scenario}") if decision == "SEND_BACK" else ""
     if st.button("Confirm decision", key=f"confirm_decision_{scenario}"):
         st.session_state.setdefault("approval_decisions", {})[scenario] = decision
+        if decision == "SEND_BACK" and feedback:
+            st.session_state[f"send_back_feedback_{scenario}"] = feedback
         st.success(f"Decision recorded: {decision}. No changes were applied.")
     recorded = st.session_state.get("approval_decisions", {}).get(scenario)
     if recorded:
@@ -84,6 +97,16 @@ def main():
     }
     st.table(summary)
     _approval_gate(scenario, approval.get("recommended_remediation", "No remediation recommendation."))
+    send_back_feedback = st.session_state.pop(f"send_back_feedback_{scenario}", None)
+    if send_back_feedback:
+        with st.spinner("Running reviewer feedback pass..."):
+            artifacts = run_investigation(scenario, reviewer_feedback=send_back_feedback)
+            st.session_state.setdefault("live_investigations", {})[scenario] = artifacts
+        st.rerun()
+    if approval.get("proposed_changes"):
+        changes = approval["proposed_changes"]
+        st.subheader("Proposed Change — PROPOSED — NOT APPLIED")
+        st.code(f"Repository: {changes.get('target_repo')}\nFile: {changes.get('target_file')}\n\n{changes.get('proposed_diff', '')}", language="diff")
 
     tabs = st.tabs(["Causal Chain", "Hypotheses", "Timeline", "Risks / Validation / Rollback", "Missing Evidence", "Reasoning Trace"])
     with tabs[0]:
@@ -107,6 +130,8 @@ def main():
         st.json(trace.get("investigation_loops", []))
         st.write("Tool trace")
         st.json(trace.get("tool_trace", []))
+    st.subheader("Cited Evidence")
+    _show_evidence(trace, package)
 
 
 if __name__ == "__main__":

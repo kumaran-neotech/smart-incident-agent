@@ -32,6 +32,13 @@ class Hypothesis(BaseModel):
                 raise ValueError("evidence references must use the TC-xxx format")
         return values
 
+class ProposedChanges(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    target_repo: str = Field(min_length=1)
+    target_file: str = Field(min_length=1)
+    proposed_diff: str = Field(min_length=1)
+    impacted_components: List[str] = Field(default_factory=list)
+
 class ApprovalPackage(BaseModel):
     model_config = ConfigDict(extra="forbid")
     recommended_remediation: str = Field(min_length=1)
@@ -40,6 +47,7 @@ class ApprovalPackage(BaseModel):
     validation_steps: List[str] = Field(min_length=1)
     rollback_plan: str = Field(min_length=1)
     human_action_required: HumanAction
+    proposed_changes: Optional[ProposedChanges] = None
 
 class InvestigationReport(BaseModel):
     model_config = ConfigDict(extra="forbid")
